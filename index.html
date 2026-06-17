@@ -1155,6 +1155,16 @@ function submitUserForm(){
   if(!ok) return;
   state.user={firstname:f,lastname:l,email:e,geo:g,consent:c,submittedAt:new Date().toISOString()};
   saveState(); renderResults();
+  fetch("https://ykwmhmuxkxczwqtteecq.supabase.co/rest/v1/leads%20facette", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrd21obXV4a3hjendxdHRlZWNxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3MDM0MzksImV4cCI6MjA5NzI3OTQzOX0.tumyWpJx6A8UCYCE0aOpRAFU7-vKyW3R6NEcEnnXqcg",
+      "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrd21obXV4a3hjendxdHRlZWNxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3MDM0MzksImV4cCI6MjA5NzI3OTQzOX0.tumyWpJx6A8UCYCE0aOpRAFU7-vKyW3R6NEcEnnXqcg",
+      "Prefer": "return=minimal"
+    },
+    body: JSON.stringify({ email: e })
+  }).catch(()=>{});
 }
 function skipUserForm(){
   state.user.geo=document.getElementById("userGeo").value.trim();
