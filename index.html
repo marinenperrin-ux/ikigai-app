@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LaFacette — Trouve ta valeur unique et active toutes tes facettes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sansita:ital,wght@0,400;0,700;0,800;1,700&family=Saira:wght@300;400;500;600;700&family=Sansita+Swashed:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root {
+    --ink: #2a2618;
+    --ink-soft: #574e36;
+    --ink-mute: #8a8266;
+    --cream: #f5efdf;
+    --cream-2: #ebe3cc;
+    --cream-deep: #ddd2b2;
+    --line: #d9cfb5;
+    --line-soft: #e6dec5;
+
+    --olive: #5a6432;
+    --olive-soft: #8a9156;
+    --sage: #b8c088;
+    --sage-soft: #d6dcb6;
+    --brown: #7b5a42;
+    --yellow: #e8d11f;
+    --yellow-bright: #f4e61a;
+    --yellow-soft: #f7eda3;
+
+    /* The 6 facets */
+    --c-good: #5a6432;     /* ce que tu sais faire */
+    --c-love: #e8d11f;     /* ce que tu aimes */
+    --c-paid: #7b5a42;     /* ce pour quoi tu peux être payé */
+    --c-need: #8a9156;     /* ce dont le monde a besoin */
+    --c-network: #c97a52;  /* ton entourage / réseau */
+    --c-vision: #d4a843;   /* tes inspirations */
+
+    --c-good-soft: #c3c89e;
+    --c-love-soft: #f7eda3;
+    --c-paid-soft: #d9c4ad;
+    --c-need-soft: #d6dcb6;
+    --c-network-soft: #eccab4;
+    --c-vision-soft: #f0dca0;
+
+    --shadow: 0 8px 28px rgba(60, 45, 20, 0.10);
+    --shadow-deep: 0 14px 40px rgba(60, 45, 20, 0.14);
+    --radius: 14px;
+    --radius-lg: 22px;
+
+    --font-display: "Sansita", Georgia, serif;
+    --font-script: "Sansita Swashed", "Sansita", cursive;
+    --font-body: "Saira", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font-body);
+    color: var(--ink);
+    background: var(--cream);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(122,108,72,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(122,108,72,0.04) 1px, transparent 1px);
+    background-size: 48px 48px; pointer-events: none;
+  }
+  body > * { position: relative; z-index: 1; }
+  a { color: inherit; }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(245, 239, 223, 0.94);
+    backdrop-filter: saturate(140%) blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 1100px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .lf-logo { display: inline-flex; align-items: baseline; gap: 4px; text-decoration: none; }
+  .lf-logo .lf-la {
+    font-family: var(--font-script); font-weight: 500; font-style: italic;
+    font-size: 26px; color: var(--ink); line-height: 1; letter-spacing: -0.5px;
+  }
+  .lf-logo .lf-facette {
+    font-family: var(--font-display); font-weight: 800; font-size: 24px;
+    color: var(--ink); line-height: 1; letter-spacing: -0.5px; text-transform: lowercase;
+  }
+  .lf-logo .lf-facette .accent { background: var(--yellow); padding: 1px 4px; border-radius: 4px; }
+
+  .lang-switch {
+    display: flex; gap: 4px; background: var(--cream-2);
+    padding: 4px; border-radius: 999px; border: 1px solid var(--line);
+  }
+  .lang-switch button {
+    border: 0; background: transparent; font-family: var(--font-body);
+    font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    cursor: pointer; color: var(--ink-soft); transition: all .2s;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .lang-switch button.active { background: var(--ink); color: var(--cream); }
+
+  .container { max-width: 880px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  .progress-wrap { max-width: 880px; margin: 16px auto 0; padding: 0 24px; }
+  .progress-bar {
+    height: 5px; background: var(--cream-2); border-radius: 4px;
+    overflow: hidden; border: 1px solid var(--line-soft);
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--c-love) 0%, var(--c-need) 40%, var(--c-network) 70%, var(--c-paid) 100%);
+    width: 0%; transition: width .4s ease;
+  }
+  .progress-label {
+    display: flex; justify-content: space-between; margin-top: 8px;
+    font-size: 11px; color: var(--ink-mute);
+    text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;
+  }
+
+  .screen { display: none; animation: fadeIn .55s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Welcome */
+  .welcome .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--olive); font-weight: 700;
+    background: var(--yellow); padding: 6px 14px; border-radius: 999px; margin-bottom: 18px;
+  }
+  .welcome h1 {
+    font-family: var(--font-display); font-size: clamp(38px, 6vw, 64px);
+    line-height: 1.02; font-weight: 800; margin-bottom: 18px;
+    letter-spacing: -1px; color: var(--ink);
+  }
+  .welcome h1 .accent { background: var(--yellow); padding: 0 8px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .welcome h1 .script { font-family: var(--font-script); font-style: italic; font-weight: 500; color: var(--olive); }
+  .welcome .subtitle { font-size: 17px; color: var(--ink-soft); max-width: 660px; margin-bottom: 14px; line-height: 1.6; }
+  .welcome .marine-line {
+    display: flex; gap: 12px; align-items: center; margin-top: 24px;
+    padding: 14px 18px; background: white; border: 1px solid var(--line);
+    border-radius: 14px; max-width: 560px; box-shadow: var(--shadow);
+  }
+  .marine-line .ml-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--olive); color: var(--cream);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 800; font-size: 20px; flex-shrink: 0;
+  }
+  .marine-line .ml-text { font-size: 14px; color: var(--ink-soft); line-height: 1.5; }
+  .marine-line .ml-text b { color: var(--ink); }
+
+  .ikigai-diagram { display: flex; justify-content: center; align-items: center; margin: 36px 0 28px; }
+  .ikigai-svg { max-width: 100%; height: auto; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--ink); color: var(--cream); border: 0;
+    padding: 15px 26px; border-radius: 999px;
+    font-family: var(--font-body); font-weight: 600; font-size: 15px;
+    cursor: pointer; transition: all .25s; text-decoration: none;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-deep); }
+  .btn-yellow { background: var(--yellow); color: var(--ink); }
+  .btn-yellow:hover { background: var(--yellow-bright); }
+  .btn-outline { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+  .btn-ghost { background: transparent; color: var(--ink-soft); padding: 10px 16px; }
+  .btn-ghost:hover { color: var(--ink); background: var(--cream-2); }
+  .btn[disabled] { opacity: .4; cursor: not-allowed; transform: none; }
+
+  .start-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 28px; }
+
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 36px; }
+  .pillar {
+    padding: 20px; border-radius: var(--radius); background: white;
+    border: 1px solid var(--line); position: relative; overflow: hidden; transition: transform .2s;
+  }
+  .pillar:hover { transform: translateY(-3px); }
+  .pillar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; }
+  .pillar.good::before { background: var(--c-good); }
+  .pillar.love::before { background: var(--c-love); }
+  .pillar.paid::before { background: var(--c-paid); }
+  .pillar.need::before { background: var(--c-need); }
+  .pillar.network::before { background: var(--c-network); }
+  .pillar.vision::before { background: var(--c-vision); }
+  .pillar .ptag { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-mute); font-weight: 700; margin-bottom: 4px; }
+  .pillar h4 { font-family: var(--font-display); font-size: 21px; font-weight: 700; margin-bottom: 6px; line-height: 1.1; }
+  .pillar p { font-size: 13.5px; color: var(--ink-soft); line-height: 1.5; }
+
+  /* Dimension intro */
+  .dim-intro { padding: 48px 0; text-align: center; }
+  .dim-intro .label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-mute); font-weight: 700; margin-bottom: 14px; }
+  .dim-intro .label .pill { background: var(--yellow); color: var(--ink); padding: 4px 10px; border-radius: 999px; margin-right: 8px; }
+  .dim-intro h2 { font-family: var(--font-display); font-size: clamp(38px, 5.5vw, 54px); font-weight: 800; line-height: 1.05; margin-bottom: 18px; letter-spacing: -0.5px; }
+  .dim-intro .desc { font-size: 17px; color: var(--ink-soft); max-width: 580px; margin: 0 auto 32px; line-height: 1.6; }
+  .dim-emblem { width: 110px; height: 110px; margin: 18px auto; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-family: var(--font-display); font-size: 48px; font-weight: 800; box-shadow: var(--shadow-deep); }
+
+  /* Question */
+  .question-screen .q-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; font-size: 11px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; }
+  .question-screen .q-dim { display: inline-flex; align-items: center; gap: 8px; }
+  .q-dim-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .question-screen .q-badge { padding: 5px 12px; border-radius: 999px; background: white; border: 1px solid var(--line); color: var(--ink-soft); font-weight: 700; }
+  .q-text { font-family: var(--font-display); font-size: clamp(25px, 3.6vw, 35px); line-height: 1.25; font-weight: 700; margin: 8px 0 24px; letter-spacing: -0.3px; }
+  .q-hint { font-size: 14px; color: var(--olive); background: var(--sage-soft); padding: 12px 16px; border-radius: 12px; margin-bottom: 24px; border-left: 3px solid var(--olive); line-height: 1.5; }
+  .answer-box { background: white; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .answer-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .answer-tabs button { background: var(--cream-2); border: 0; padding: 9px 16px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .2s; }
+  .answer-tabs button:hover { color: var(--ink); }
+  .answer-tabs button.active { background: var(--ink); color: var(--cream); }
+  textarea { width: 100%; min-height: 150px; border: 0; outline: 0; resize: vertical; font: inherit; font-size: 16px; color: var(--ink); background: transparent; line-height: 1.6; font-family: var(--font-body); }
+  textarea::placeholder { color: var(--ink-mute); font-style: italic; }
+  .voice-area { display: flex; flex-direction: column; align-items: center; padding: 16px 0; }
+  .mic-btn { width: 78px; height: 78px; border-radius: 50%; border: 0; cursor: pointer; background: var(--ink); color: var(--cream); display: flex; align-items: center; justify-content: center; font-size: 32px; transition: all .25s; box-shadow: var(--shadow-deep); }
+  .mic-btn:hover { transform: scale(1.05); }
+  .mic-btn.recording { background: var(--yellow); color: var(--ink); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,209,31,0.55); } 50% { box-shadow: 0 0 0 18px rgba(232,209,31,0); } }
+  .voice-status { margin-top: 14px; font-size: 13px; color: var(--ink-mute); text-align: center; font-weight: 500; }
+  .voice-transcript { margin-top: 18px; padding: 14px; background: var(--cream); border-radius: 10px; font-size: 15px; line-height: 1.55; color: var(--ink); width: 100%; min-height: 80px; border: 1px dashed var(--cream-deep); }
+  .voice-transcript:empty::before { content: attr(data-placeholder); color: var(--ink-mute); font-style: italic; }
+  .voice-controls { margin-top: 10px; display: flex; gap: 8px; }
+  .nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; gap: 8px; }
+
+  /* Form */
+  .form-screen { max-width: 580px; margin: 24px auto 0; padding: 36px 32px; background: white; border-radius: var(--radius-lg); border: 1px solid var(--line); box-shadow: var(--shadow-deep); text-align: center; position: relative; }
+  .form-screen::before { content: ""; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); width: 60px; height: 20px; background: var(--yellow); border-radius: 999px; }
+  .form-screen .form-eyebrow { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--olive); font-weight: 700; margin-bottom: 12px; }
+  .form-screen h2 { font-family: var(--font-display); font-size: clamp(27px, 4vw, 36px); font-weight: 800; line-height: 1.1; margin-bottom: 12px; letter-spacing: -0.5px; }
+  .form-screen h2 .accent { background: var(--yellow); padding: 0 6px; }
+  .form-screen p.intro { font-size: 15px; color: var(--ink-soft); margin-bottom: 28px; line-height: 1.55; }
+  .form-fields { text-align: left; display: flex; flex-direction: column; gap: 16px; }
+  .form-fields label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 6px; }
+  .form-fields input[type=text], .form-fields input[type=email] { width: 100%; padding: 13px 16px; border: 1.5px solid var(--line); border-radius: 10px; font: inherit; font-size: 15px; background: var(--cream); color: var(--ink); transition: border-color .2s; }
+  .form-fields input:focus { outline: none; border-color: var(--olive); background: white; }
+  .form-fields input.error { border-color: #c74545; }
+  .field-error { color: #c74545; font-size: 12px; margin-top: 4px; display: none; }
+  .field-error.show { display: block; }
+  .geo-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .geo-chip { padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--cream); font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; transition: all .2s; }
+  .geo-chip:hover { border-color: var(--olive); }
+  .geo-chip.active { background: var(--olive); color: var(--cream); border-color: var(--olive); }
+  .consent-row { display: flex; gap: 10px; align-items: flex-start; margin-top: 4px; font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+  .consent-row input { margin-top: 4px; accent-color: var(--olive); }
+  .form-actions { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .form-skip { color: var(--ink-mute); font-size: 13px; text-decoration: underline; cursor: pointer; background: none; border: 0; font-family: inherit; }
+  .form-skip:hover { color: var(--ink); }
+  .legal { font-size: 11px; color: var(--ink-mute); margin-top: 16px; line-height: 1.5; }
+  .legal a { color: var(--olive); }
+
+  /* Results */
+  .results .greet { font-size: 13px; color: var(--olive); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+  .results h2 { font-family: var(--font-display); font-size: clamp(38px, 6vw, 54px); font-weight: 800; line-height: 1.05; margin-bottom: 14px; letter-spacing: -0.5px; }
+  .results h2 .accent { background: var(--yellow); padding: 0 6px; }
+  .results .sub { font-size: 16px; color: var(--ink-soft); margin-bottom: 32px; max-width: 660px; line-height: 1.6; }
+  .result-block { background: white; border-radius: var(--radius); padding: 24px; margin-bottom: 18px; border: 1px solid var(--line); box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .result-block::before { content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 5px; }
+  .result-block.good::before { background: var(--c-good); }
+  .result-block.love::before { background: var(--c-love); }
+  .result-block.paid::before { background: var(--c-paid); }
+  .result-block.need::before { background: var(--c-need); }
+  .result-block.network::before { background: var(--c-network); }
+  .result-block.vision::before { background: var(--c-vision); }
+  .result-block h3 { font-family: var(--font-display); font-size: 26px; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.3px; }
+  .result-block .sub-title { font-size: 12px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 12px; }
+  .keyword-cloud { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; }
+  .kw { padding: 5px 12px; border-radius: 999px; background: var(--cream-2); font-size: 13px; color: var(--ink-soft); font-weight: 500; border: 1px solid var(--line-soft); }
+  .summary-text { color: var(--ink-soft); font-size: 14px; white-space: pre-wrap; max-height: 240px; overflow-y: auto; padding: 12px; background: var(--cream); border-radius: 8px; border: 1px solid var(--line-soft); }
+
+  .intersections { background: linear-gradient(135deg, var(--yellow-soft) 0%, var(--cream-2) 100%); border-radius: var(--radius-lg); padding: 32px; margin-top: 12px; border: 1px solid var(--cream-deep); }
+  .intersections h3 { font-family: var(--font-display); font-size: 30px; margin-bottom: 6px; font-weight: 800; letter-spacing: -0.4px; }
+  .intersections p.sub-i { color: var(--ink-soft); font-size: 14px; margin-bottom: 18px; }
+  .intersect-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .intersect-card { background: white; padding: 18px; border-radius: 12px; border: 1px solid var(--line); }
+  .intersect-card .icat { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--olive); margin-bottom: 6px; font-weight: 700; }
+  .intersect-card h4 { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .intersect-card p { font-size: 13.5px; color: var(--ink-soft); line-height: 1.5; }
+
+  /* Directions (clickable) */
+  .directions-section { margin-top: 36px; }
+  .directions-section .market-eyebrow { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--olive); font-weight: 700; margin-bottom: 6px; }
+  .directions-section h3 { font-family: var(--font-display); font-size: 32px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.4px; }
+  .directions-section > p { color: var(--ink-soft); margin-bottom: 20px; font-size: 15px; }
+  .direction-card {
+    background: white; padding: 22px; border-radius: var(--radius);
+    border: 1px solid var(--line); margin-bottom: 12px;
+    position: relative; overflow: hidden; transition: all .2s; cursor: pointer;
+    display: flex; gap: 16px; align-items: flex-start;
+  }
+  .direction-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-deep); border-color: var(--olive); }
+  .direction-card::before { content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 4px; background: var(--olive); }
+  .direction-card.match-strong::before { background: var(--yellow); }
+  .direction-rank {
+    width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+    background: var(--cream-2); color: var(--olive);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 800; font-size: 18px;
+    border: 1px solid var(--line);
+  }
+  .direction-card.match-strong .direction-rank { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+  .direction-body { flex: 1; }
+  .direction-card .trend-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .direction-card .trend-tag { font-size: 10.5px; padding: 3px 10px; border-radius: 999px; background: var(--cream-2); color: var(--ink-soft); text-transform: uppercase; letter-spacing: 1.2px; font-weight: 700; border: 1px solid var(--line-soft); }
+  .direction-card .trend-tag.match { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+  .direction-card h4 { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.3px; }
+  .direction-card p { color: var(--ink-soft); font-size: 14px; line-height: 1.55; }
+  .direction-card .roles { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .direction-card .role-chip { background: var(--cream-2); padding: 4px 11px; border-radius: 999px; font-size: 12px; color: var(--olive); font-weight: 600; border: 1px solid var(--sage-soft); }
+  .direction-cta { margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; color: var(--olive); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(42,38,24,0.55); backdrop-filter: blur(4px); display: none; align-items: flex-start; justify-content: center; padding: 32px 16px; overflow-y: auto; }
+  .modal-overlay.active { display: flex; animation: fadeIn .3s ease; }
+  .modal { background: var(--cream); border-radius: var(--radius-lg); max-width: 760px; width: 100%; box-shadow: var(--shadow-deep); margin: auto; overflow: hidden; }
+  .modal-head { padding: 28px 32px 20px; background: white; border-bottom: 1px solid var(--line); position: relative; }
+  .modal-head .m-eyebrow { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--olive); font-weight: 700; margin-bottom: 8px; }
+  .modal-head h3 { font-family: var(--font-display); font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: -0.4px; line-height: 1.1; padding-right: 40px; }
+  .modal-close { position: absolute; top: 20px; right: 24px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--cream); cursor: pointer; font-size: 18px; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; transition: all .2s; }
+  .modal-close:hover { background: var(--ink); color: var(--cream); }
+  .modal-body { padding: 28px 32px; }
+  .modal-section { margin-bottom: 24px; }
+  .modal-section h4 { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .modal-section h4 .num { width: 26px; height: 26px; border-radius: 50%; background: var(--yellow); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; }
+  .modal-section p, .modal-section li { font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
+  .modal-section ul { padding-left: 20px; margin-top: 6px; }
+  .modal-section ul li { margin-bottom: 4px; }
+  .brief-box { background: var(--ink); color: var(--cream); border-radius: 12px; padding: 18px; margin-top: 10px; }
+  .brief-box textarea { background: rgba(255,255,255,0.07); color: var(--cream); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 14px; min-height: 200px; font-size: 12.5px; font-family: var(--font-body); line-height: 1.5; }
+  .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .ai-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .ai-link { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; background: var(--cream-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none; transition: all .2s; }
+  .ai-link:hover { background: var(--olive); color: var(--cream); border-color: var(--olive); }
+
+  .deep-research { margin-top: 36px; padding: 28px; background: var(--ink); color: var(--cream); border-radius: var(--radius-lg); }
+  .deep-research h3 { font-family: var(--font-display); font-size: 28px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.4px; }
+  .deep-research h3 .accent { background: var(--yellow); color: var(--ink); padding: 0 6px; }
+  .deep-research p { opacity: .85; font-size: 14px; margin-bottom: 16px; line-height: 1.6; }
+  .deep-research textarea { background: rgba(255,255,255,0.08); color: var(--cream); border-radius: 10px; padding: 14px; min-height: 130px; border: 1px solid rgba(255,255,255,0.15); font-family: var(--font-body); font-size: 13px; }
+  .deep-research .btn-yellow { margin-top: 14px; }
+
+  .lf-cta { margin-top: 40px; padding: 32px; background: white; border-radius: var(--radius-lg); border: 1px solid var(--line); box-shadow: var(--shadow); text-align: center; position: relative; overflow: hidden; }
+  .lf-cta::before { content: ""; position: absolute; top: 0; right: 0; width: 120px; height: 120px; background: var(--yellow); border-radius: 0 var(--radius-lg) 0 100%; opacity: 0.4; }
+  .lf-cta .cta-eyebrow { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--olive); font-weight: 700; margin-bottom: 8px; position: relative; }
+  .lf-cta h3 { font-family: var(--font-display); font-size: 30px; font-weight: 800; margin-bottom: 10px; letter-spacing: -0.5px; position: relative; }
+  .lf-cta p { color: var(--ink-soft); font-size: 15px; line-height: 1.55; max-width: 460px; margin: 0 auto 22px; position: relative; }
+
+  .actions-row { display: flex; gap: 10px; justify-content: center; margin-top: 32px; flex-wrap: wrap; }
+
+  .lf-footer { margin-top: 60px; padding: 40px 24px 24px; border-top: 1px solid var(--line); background: var(--cream-2); }
+  .lf-footer-inner { max-width: 880px; margin: 0 auto; display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+  .lf-footer-brand .quote { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 17px; line-height: 1.4; color: var(--ink); max-width: 320px; margin-top: 12px; }
+  .lf-footer-links { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-soft); }
+  .lf-footer-links a { color: var(--ink-soft); text-decoration: none; transition: color .2s; }
+  .lf-footer-links a:hover { color: var(--olive); }
+  .lf-footer .legal-line { text-align: center; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-mute); }
+
+  /* PDF template (offscreen) */
+  #pdfTemplate { position: fixed; left: -9999px; top: 0; width: 794px; background: white; color: #2a2618; font-family: "Saira", sans-serif; }
+
+  @media (max-width: 720px) { .pillars { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) {
+    .container { padding: 24px 16px 60px; }
+    .topbar-inner { padding: 12px 16px; }
+    .form-screen { padding: 28px 22px; }
+    .lf-footer-inner { flex-direction: column; gap: 24px; }
+    .lf-cta::before { width: 80px; height: 80px; }
+    .modal-body, .modal-head { padding-left: 20px; padding-right: 20px; }
+  }
+  @media print { .topbar, .progress-wrap, .lf-cta, .deep-research, .actions-row, .lf-footer, .answer-tabs, .voice-controls, .lang-switch { display: none !important; } body { background: white; } body::before { display: none; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="lf-logo" href="#" onclick="restart(); return false;" title="LaFacette">
+      <span class="lf-la">La</span><span class="lf-facette">f<span class="accent">a</span>cette</span>
+    </a>
+    <div class="lang-switch" id="langSwitch">
+      <button data-lang="fr" class="active">FR</button>
+      <button data-lang="en">EN</button>
+      <button data-lang="es">ES</button>
+    </div>
+  </div>
+</header>
+
+<div class="progress-wrap" id="progressWrap" style="display:none">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-label">
+    <span id="progressDimLabel">—</span>
+    <span id="progressCount">0 / 50</span>
+  </div>
+</div>
+
+<main class="container">
+
+  <!-- WELCOME -->
+  <section class="screen welcome active" id="screen-welcome">
+    <span class="eyebrow" data-i18n="welcome.eyebrow">★ La méthode ikigai by LaFacette</span>
+    <h1>
+      <span data-i18n="welcome.title1">Trouve ta</span>
+      <span class="script" data-i18n="welcome.title2">valeur unique</span><br/>
+      <span data-i18n="welcome.title3">et active toutes tes</span>
+      <span class="accent" data-i18n="welcome.title4">facettes.</span>
+    </h1>
+    <p class="subtitle" data-i18n="welcome.subtitle">…</p>
+
+    <div class="marine-line">
+      <div class="ml-avatar">M</div>
+      <div class="ml-text">
+        <b>Marine Perrin — </b><span data-i18n="welcome.marine">Coach certifiée ICF, Point of You & Ikigai. J'ai conçu ce questionnaire à partir de la méthode que j'utilise avec mes clients pour activer leur marque personnelle.</span>
+      </div>
+    </div>
+
+    <div class="ikigai-diagram" id="welcomeDiagram"></div>
+
+    <div class="pillars" id="welcomePillars"></div>
+
+    <div class="start-row">
+      <button class="btn btn-yellow" id="startBtn" data-i18n="welcome.cta">★ Commencer mon ikigai</button>
+      <button class="btn btn-ghost" id="resumeBtn" style="display:none" data-i18n="welcome.resume">Reprendre où j'en étais</button>
+    </div>
+
+    <p style="margin-top:16px; font-size:12px; color:var(--ink-mute);" data-i18n="welcome.time">⏱ 30-40 minutes · 50 questions · Réponses écrites ou vocales</p>
+  </section>
+
+  <!-- DIMENSION INTRO -->
+  <section class="screen" id="screen-dim-intro">
+    <div class="dim-intro">
+      <div class="dim-emblem" id="dimEmblem">★</div>
+      <div class="label"><span class="pill" id="dimLabelPill">1 / 6</span> <span id="dimLabel">Facette 01</span></div>
+      <h2 id="dimTitle">…</h2>
+      <p class="desc" id="dimDesc">…</p>
+      <button class="btn btn-yellow" id="dimStartBtn" data-i18n="dim.start">★ Commencer les questions</button>
+    </div>
+  </section>
+
+  <!-- QUESTION -->
+  <section class="screen question-screen" id="screen-question">
+    <div class="q-header">
+      <span class="q-dim"><span class="q-dim-dot" id="qDimDot"></span><span id="qDimName">—</span></span>
+      <span class="q-badge" id="qNumber">1 / 10</span>
+    </div>
+    <h2 class="q-text" id="qText">…</h2>
+    <p class="q-hint" id="qHint" style="display:none"></p>
+
+    <div class="answer-box">
+      <div class="answer-tabs">
+        <button class="active" data-mode="text" id="tabText">✍️ <span data-i18n="ans.write">Écrire</span></button>
+        <button data-mode="voice" id="tabVoice">🎙️ <span data-i18n="ans.voice">Voice note</span></button>
+      </div>
+      <div id="textArea"><textarea id="answerInput" placeholder="" rows="6"></textarea></div>
+      <div id="voiceArea" style="display:none">
+        <div class="voice-area">
+          <button class="mic-btn" id="micBtn" title="Enregistrer">🎙️</button>
+          <div class="voice-status" id="voiceStatus" data-i18n="voice.tap">Appuie pour enregistrer ta voix</div>
+          <div class="voice-transcript" id="voiceTranscript" data-placeholder=""></div>
+          <div class="voice-controls"><button class="btn btn-ghost" id="clearVoiceBtn" style="display:none" data-i18n="voice.clear">Effacer</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-ghost" id="prevBtn" data-i18n="nav.prev">← Précédent</button>
+      <div>
+        <button class="btn btn-ghost" id="skipBtn" data-i18n="nav.skip">Passer</button>
+        <button class="btn" id="nextBtn" data-i18n="nav.next">Suivant →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- USER FORM -->
+  <section class="screen" id="screen-form">
+    <div class="form-screen">
+      <div class="form-eyebrow" data-i18n="form.eyebrow">★ Une dernière étape</div>
+      <h2><span data-i18n="form.title1">Reçois tes résultats</span> <span class="accent" data-i18n="form.title2">en main propre</span></h2>
+      <p class="intro" data-i18n="form.intro">…</p>
+
+      <div class="form-fields">
+        <div>
+          <label for="userFirstname" data-i18n="form.firstname">Prénom</label>
+          <input type="text" id="userFirstname" autocomplete="given-name" required>
+          <div class="field-error" id="errFirstname" data-i18n="form.err.firstname">Merci d'indiquer ton prénom.</div>
+        </div>
+        <div>
+          <label for="userLastname" data-i18n="form.lastname">Nom</label>
+          <input type="text" id="userLastname" autocomplete="family-name" required>
+          <div class="field-error" id="errLastname" data-i18n="form.err.lastname">Merci d'indiquer ton nom.</div>
+        </div>
+        <div>
+          <label for="userEmail" data-i18n="form.email">Email</label>
+          <input type="email" id="userEmail" autocomplete="email" required>
+          <div class="field-error" id="errEmail" data-i18n="form.err.email">Merci d'indiquer une adresse email valide.</div>
+        </div>
+        <div>
+          <label data-i18n="form.geo">Sur quel marché veux-tu travailler ?</label>
+          <div class="geo-chips" id="geoChips"></div>
+          <input type="text" id="userGeo" style="margin-top:8px" placeholder="">
+        </div>
+        <div class="consent-row">
+          <input type="checkbox" id="userConsent" checked>
+          <label for="userConsent" style="text-transform:none; letter-spacing:0; font-weight:400; color:var(--ink-soft); margin:0;" data-i18n="form.consent">Oui, je veux recevoir « En Voz Alta », la newsletter LaFacette.</label>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-yellow" id="submitFormBtn" data-i18n="form.submit">★ Voir mes résultats</button>
+        <button class="form-skip" id="skipFormBtn" data-i18n="form.skip">Continuer sans renseigner mes infos</button>
+      </div>
+
+      <p class="legal" data-i18n="form.legal">En continuant, tu acceptes notre politique de confidentialité. Tes données restent dans LaFacette et ne seront jamais revendues.</p>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="screen results" id="screen-results">
+    <div class="greet" id="greetLine" data-i18n="results.greet">★ Ton ikigai, révélé</div>
+    <h2><span data-i18n="results.title1">Voici tes</span> <span class="accent" data-i18n="results.title2">6 facettes</span></h2>
+    <p class="sub" data-i18n="results.sub">…</p>
+
+    <div class="ikigai-diagram" id="resultsDiagram"></div>
+
+    <div id="dimensionSummaries"></div>
+
+    <div class="intersections">
+      <h3 data-i18n="results.intersect">Les croisements qui font ta valeur unique</h3>
+      <p class="sub-i" data-i18n="results.intersect.sub">L'ikigai, c'est l'intersection. Voici les zones où tes facettes commencent à parler entre elles.</p>
+      <div class="intersect-grid" id="intersectGrid"></div>
+    </div>
+
+    <div class="directions-section">
+      <div class="market-eyebrow" data-i18n="results.dir.eyebrow">★ Étude marché 2026 · 5 directions</div>
+      <h3 data-i18n="results.dir.title">Choisis une direction à approfondir</h3>
+      <p data-i18n="results.dir.sub">Voici 5 directions alignées avec tes facettes. Clique sur celle qui te parle : tu obtiendras une étude marché ultra-poussée et un plan d'action PDF prêt à activer.</p>
+      <div id="directionsList"></div>
+    </div>
+
+    <div class="deep-research">
+      <h3><span data-i18n="results.deep1">Vue d'ensemble :</span> <span class="accent" data-i18n="results.deep2">le brief complet</span></h3>
+      <p data-i18n="results.deep.sub">Le brief global qui rassemble tes 6 facettes. Copie-le dans Claude, ChatGPT ou Perplexity (avec accès web) pour une analyse transversale.</p>
+      <textarea id="researchBrief" rows="10" readonly></textarea>
+      <button class="btn btn-yellow" id="copyBriefBtn" data-i18n="results.deep.copy">📋 Copier le brief</button>
+    </div>
+
+    <div class="lf-cta">
+      <div class="cta-eyebrow" data-i18n="cta.eyebrow">★ Envie d'aller plus loin avec moi ?</div>
+      <h3 data-i18n="cta.title">Activons ta marque personnelle</h3>
+      <p data-i18n="cta.sub">Ce questionnaire est la première étape. Si tu veux transformer ton ikigai en marque qui attire les bons clients, prenons un café virtuel.</p>
+      <a href="https://calendly.com/marine-nperrin/30min?hide_landing_page_details=1&hide_gdpr_banner=1" target="_blank" class="btn btn-yellow" data-i18n="cta.btn">★ Réserver mon appel découverte</a>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn btn-outline" id="exportBtn" data-i18n="results.export">⬇ Exporter mes réponses (JSON)</button>
+      <button class="btn btn-outline" id="printBtn" data-i18n="results.print">🖨 Imprimer / PDF</button>
+      <button class="btn btn-ghost" id="restartBtn" data-i18n="results.restart">Recommencer</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- DIRECTION MODAL -->
+<div class="modal-overlay" id="directionModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="m-eyebrow" id="modalEyebrow">★ Direction</div>
+      <h3 id="modalTitle">…</h3>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Offscreen PDF render target -->
+<div id="pdfTemplate"></div>
+
+<footer class="lf-footer">
+  <div class="lf-footer-inner">
+    <div class="lf-footer-brand">
+      <a class="lf-logo" href="https://marineperrinislafacette.com" target="_blank">
+        <span class="lf-la">La</span><span class="lf-facette">f<span class="accent">a</span>cette</span>
+      </a>
+      <p class="quote" data-i18n="footer.quote">« La magia ocurre cuando todo lo que eres empieza a trabajar en la misma dirección. »</p>
+    </div>
+    <div class="lf-footer-links">
+      <strong style="color:var(--ink); margin-bottom:4px;">LaFacette</strong>
+      <a href="https://marineperrinislafacette.com" target="_blank">Site web</a>
+      <a href="https://marineperrinislafacette.com/programas-home" target="_blank" data-i18n="footer.programs">Programmes</a>
+      <a href="https://marineperrinislafacette.com/about-us" target="_blank" data-i18n="footer.about">À propos</a>
+      <a href="https://calendly.com/marine-nperrin/30min" target="_blank" data-i18n="footer.book">Réserver un appel</a>
+      <a href="https://www.instagram.com/marinebomex/" target="_blank">Instagram</a>
+      <a href="https://www.linkedin.com/in/marine-perrin-9713b184/" target="_blank">LinkedIn</a>
+    </div>
+  </div>
+  <div class="legal-line">© LaFacette · Barcelona &amp; Belfort · <span data-i18n="footer.legal">Tes réponses restent dans ton navigateur.</span></div>
+</footer>
+
+<script>
+/* =========================================================================
+   1. I18N
+   ========================================================================= */
+const I18N = {
+  fr: {
+    "welcome.eyebrow": "★ La méthode ikigai by LaFacette",
+    "welcome.title1": "Trouve ta", "welcome.title2": "valeur unique", "welcome.title3": "et active toutes tes", "welcome.title4": "facettes.",
+    "welcome.subtitle": "Ma méthode est inspirée de l'ikigai japonais — l'intersection entre ce que tu aimes, ce que tu sais faire, ce dont le monde a besoin et ce pour quoi tu peux être payé·e — mais aussi de ton réseau et de tes inspirations. Dans ce questionnaire, tu vas explorer ces 6 facettes en profondeur — par écrit ou à la voix — et croiser tes réponses avec les vraies tendances marché 2026 pour transformer tes multiples facettes en valeur unique.",
+    "welcome.marine": "Coach certifiée ICF, Point of You & Ikigai. J'ai conçu ce questionnaire à partir de la méthode que j'utilise avec mes clients pour activer leur marque personnelle.",
+    "welcome.cta": "★ Commencer mon ikigai", "welcome.resume": "Reprendre où j'en étais",
+    "welcome.time": "⏱ 30-40 minutes · 50 questions · Réponses écrites ou vocales",
+    "diag.center": "Valeur unique",
+    "dim.start": "★ Commencer les questions",
+    "ans.write": "Écrire", "ans.voice": "Voice note",
+    "voice.tap": "Appuie pour enregistrer ta voix", "voice.recording": "🔴 Enregistrement… appuie pour arrêter",
+    "voice.done": "Transcription terminée. Tu peux modifier le texte.",
+    "voice.unsupported": "Ton navigateur ne supporte pas la transcription vocale. Utilise Chrome, Edge ou Safari.",
+    "voice.placeholder": "Ta réponse vocale apparaîtra ici, transcrite automatiquement.", "voice.clear": "Effacer",
+    "nav.prev": "← Précédent", "nav.next": "Suivant →", "nav.skip": "Passer", "nav.finish": "★ Recevoir mes résultats",
+    "form.eyebrow": "★ Une dernière étape", "form.title1": "Reçois tes résultats", "form.title2": "en main propre",
+    "form.intro": "Avant de te révéler tes facettes, j'ai besoin de savoir à qui je m'adresse et sur quel marché tu veux jouer. Tes réponses sont déjà enregistrées sur ton appareil — ces infos me permettent de personnaliser ton étude et de t'envoyer ton bilan.",
+    "form.firstname": "Prénom", "form.lastname": "Nom", "form.email": "Email",
+    "form.geo": "Sur quel marché veux-tu travailler ?",
+    "form.geo.ph": "Ex : France, Europe, international, en ligne, Espagne…",
+    "form.consent": "Oui, je veux recevoir « En Voz Alta », la newsletter LaFacette : tendances marché, méthodes et inspirations pour activer ma marque personnelle.",
+    "form.submit": "★ Voir mes résultats", "form.skip": "Continuer sans renseigner mes infos",
+    "form.legal": "En continuant, tu acceptes notre politique de confidentialité. Tes données restent dans LaFacette et ne seront jamais revendues.",
+    "form.err.firstname": "Merci d'indiquer ton prénom.", "form.err.lastname": "Merci d'indiquer ton nom.", "form.err.email": "Merci d'indiquer une adresse email valide.",
+    "results.greet": "★ Ton ikigai, révélé", "results.greet.named": "Bonjour {name} · Ton ikigai, révélé",
+    "results.title1": "Voici tes", "results.title2": "6 facettes",
+    "results.sub": "Une première lecture de tes réponses, croisée avec les tendances marché 2026. C'est une boussole, pas une carte définitive. La magie commence quand toutes tes facettes se mettent à travailler dans la même direction.",
+    "results.intersect": "Les croisements qui font ta valeur unique",
+    "results.intersect.sub": "L'ikigai, c'est l'intersection. Voici les zones où tes facettes commencent à parler entre elles.",
+    "results.dir.eyebrow": "★ Étude marché 2026 · 5 directions",
+    "results.dir.title": "Choisis une direction à approfondir",
+    "results.dir.sub": "Voici 5 directions alignées avec tes facettes. Clique sur celle qui te parle : tu obtiendras une étude marché ultra-poussée et un plan d'action PDF prêt à activer.",
+    "results.deep1": "Vue d'ensemble :", "results.deep2": "le brief complet",
+    "results.deep.sub": "Le brief global qui rassemble tes 6 facettes. Copie-le dans Claude, ChatGPT ou Perplexity (avec accès web) pour une analyse transversale.",
+    "results.deep.copy": "📋 Copier le brief", "results.deep.copied": "✓ Copié !",
+    "results.export": "⬇ Exporter mes réponses (JSON)", "results.print": "🖨 Imprimer / PDF", "results.restart": "Recommencer",
+    "cta.eyebrow": "★ Envie d'aller plus loin avec moi ?", "cta.title": "Activons ta marque personnelle",
+    "cta.sub": "Ce questionnaire est la première étape. Si tu veux transformer ton ikigai en marque qui attire les bons clients, prenons un café virtuel.",
+    "cta.btn": "★ Réserver mon appel découverte",
+    "footer.quote": "« La magia ocurre cuando todo lo que eres empieza a trabajar en la misma dirección. »",
+    "footer.programs": "Programmes", "footer.about": "À propos", "footer.book": "Réserver un appel",
+    "footer.legal": "Tes réponses restent dans ton navigateur.",
+    "summary.empty": "Tu n'as pas encore répondu aux questions de cette facette.", "summary.seeAnswers": "Voir mes réponses",
+    "intersect.zone": "Zone à explorer",
+    "modal.eyebrow": "★ Direction approfondie",
+    "modal.why": "Pourquoi cette direction te correspond",
+    "modal.market": "L'étude marché à mener",
+    "modal.brief": "Ton brief de recherche (copie-le dans une IA avec accès web)",
+    "modal.brief.note": "Cette étude approfondie sera réalisée par l'IA de ton choix à partir de ce brief. Il intègre déjà tes 6 facettes, ton marché géographique et la consigne de lire LinkedIn, Reddit, Instagram et YouTube.",
+    "modal.copyBrief": "📋 Copier le brief", "modal.copied": "✓ Copié !",
+    "modal.pdf": "⬇ Télécharger mon plan d'action (PDF)",
+    "modal.openAI": "Ouvrir dans :",
+    "modal.roles": "Métiers & rôles liés",
+    "pdf.gen": "Génération du PDF…",
+    // facets
+    "f.good.title": "Ce que tu sais faire", "f.good.tag": "Facette 01", "f.good.short": "Ton expertise, tes talents naturels.",
+    "f.good.desc": "Tes talents naturels, ton savoir-faire, ce que les autres viennent te demander. Souvent, c'est ce qui te semble si évident que tu oublies que c'est rare.",
+    "f.good.sub": "Ce que tu fais mieux que personne",
+    "f.love.title": "Ce que tu aimes faire", "f.love.tag": "Facette 02", "f.love.short": "Ce qui te met en mouvement, sans effort.",
+    "f.love.desc": "Ce qui te met en mouvement, te fait vibrer, te fait perdre la notion du temps. Sans calcul, sans regard extérieur — la pure énergie de ce que tu aimes.",
+    "f.love.sub": "Ce qui te met en mouvement",
+    "f.paid.title": "Ce pour quoi tu peux être payé", "f.paid.tag": "Facette 03", "f.paid.short": "Ce que le marché valorise et rémunère.",
+    "f.paid.desc": "Ton rapport à la valeur économique, aux clients, aux modèles de revenus. Ce qui peut soutenir matériellement ta vie et faire vivre ta marque.",
+    "f.paid.sub": "Ce qui peut te faire vivre",
+    "f.need.title": "Ce dont le monde a besoin", "f.need.tag": "Facette 04", "f.need.short": "Les besoins du monde qui te touchent.",
+    "f.need.desc": "Les problèmes qui t'indignent, les vides que tu remarques, les causes qui te touchent. Là où ton action peut transformer quelque chose, autour de toi ou plus loin.",
+    "f.need.sub": "Là où tu veux laisser une trace",
+    "f.network.title": "Ton entourage", "f.network.tag": "Facette 05", "f.network.short": "Ton réseau, ton unfair advantage.",
+    "f.network.desc": "Ton réseau, tes alliés, ton avantage déloyal. Qui peut t'ouvrir des portes, autour de quoi s'est construit ton entourage, et comment l'activer.",
+    "f.network.sub": "Ton réseau et ton avantage déloyal",
+    "f.vision.title": "Tes inspirations", "f.vision.tag": "Facette 06", "f.vision.short": "La vie et l'avenir dont tu rêves.",
+    "f.vision.desc": "Ce dont tu as envie pour ton avenir. Ta journée idéale, tes amis, tes clients, ton lieu de vie. La scène de la vie que tu veux construire.",
+    "f.vision.sub": "La vie dont tu rêves"
+  },
+  en: {
+    "welcome.eyebrow": "★ The ikigai method by LaFacette",
+    "welcome.title1": "Find your", "welcome.title2": "unique value", "welcome.title3": "and activate every one of your", "welcome.title4": "facets.",
+    "welcome.subtitle": "My method is inspired by the Japanese ikigai — the intersection of what you love, what you're good at, what the world needs and what you can be paid for — but also by your network and your inspirations. In this questionnaire, you'll explore these 6 facets deeply — in writing or by voice — and cross-reference your answers with real 2026 market trends to turn your many facets into one unique value.",
+    "welcome.marine": "ICF, Point of You & Ikigai certified coach. I built this questionnaire on top of the method I use with my clients to activate their personal brand.",
+    "welcome.cta": "★ Start my ikigai", "welcome.resume": "Resume where I left off",
+    "welcome.time": "⏱ 30-40 minutes · 50 questions · Written or voice answers",
+    "diag.center": "Unique value",
+    "dim.start": "★ Start the questions",
+    "ans.write": "Write", "ans.voice": "Voice note",
+    "voice.tap": "Tap to record your voice", "voice.recording": "🔴 Recording… tap to stop",
+    "voice.done": "Transcription done. You can edit the text.",
+    "voice.unsupported": "Your browser doesn't support voice transcription. Use Chrome, Edge or Safari.",
+    "voice.placeholder": "Your voice answer will appear here, automatically transcribed.", "voice.clear": "Clear",
+    "nav.prev": "← Previous", "nav.next": "Next →", "nav.skip": "Skip", "nav.finish": "★ Get my results",
+    "form.eyebrow": "★ One last step", "form.title1": "Get your results", "form.title2": "delivered to you",
+    "form.intro": "Before I unveil your facets, I'd love to know who I'm talking to and which market you want to play in. Your answers are already saved on your device — these details let me personalize your study and send you your reading.",
+    "form.firstname": "First name", "form.lastname": "Last name", "form.email": "Email",
+    "form.geo": "Which market do you want to work in?",
+    "form.geo.ph": "E.g. France, Europe, international, online, Spain…",
+    "form.consent": "Yes, send me « En Voz Alta », the LaFacette newsletter: market trends, methods and inspiration to activate my personal brand.",
+    "form.submit": "★ See my results", "form.skip": "Continue without sharing my info",
+    "form.legal": "By continuing, you accept our privacy policy. Your data stays inside LaFacette and is never sold.",
+    "form.err.firstname": "Please share your first name.", "form.err.lastname": "Please share your last name.", "form.err.email": "Please share a valid email.",
+    "results.greet": "★ Your ikigai, revealed", "results.greet.named": "Hello {name} · Your ikigai, revealed",
+    "results.title1": "Here are your", "results.title2": "6 facets",
+    "results.sub": "A first reading of your answers, crossed with 2026 market trends. A compass, not a final map. The magic starts when all your facets begin working in the same direction.",
+    "results.intersect": "The crossings that build your unique value",
+    "results.intersect.sub": "Ikigai is the intersection. These are the zones where your facets start talking to each other.",
+    "results.dir.eyebrow": "★ 2026 Market study · 5 directions",
+    "results.dir.title": "Choose a direction to dig into",
+    "results.dir.sub": "Here are 5 directions aligned with your facets. Click the one that speaks to you: you'll get an ultra-deep market study and a ready-to-activate PDF action plan.",
+    "results.deep1": "Overview:", "results.deep2": "the full brief",
+    "results.deep.sub": "The global brief gathering your 6 facets. Paste it into Claude, ChatGPT or Perplexity (with web access) for a cross-cutting analysis.",
+    "results.deep.copy": "📋 Copy the brief", "results.deep.copied": "✓ Copied!",
+    "results.export": "⬇ Export my answers (JSON)", "results.print": "🖨 Print / PDF", "results.restart": "Restart",
+    "cta.eyebrow": "★ Want to go further with me?", "cta.title": "Let's activate your personal brand",
+    "cta.sub": "This questionnaire is the first step. If you want to turn your ikigai into a brand that attracts the right clients, let's grab a virtual coffee.",
+    "cta.btn": "★ Book my discovery call",
+    "footer.quote": "« Magic happens when everything you are starts working in the same direction. »",
+    "footer.programs": "Programs", "footer.about": "About", "footer.book": "Book a call",
+    "footer.legal": "Your answers stay in your browser.",
+    "summary.empty": "You haven't answered the questions in this facet yet.", "summary.seeAnswers": "See my answers",
+    "intersect.zone": "Zone to explore",
+    "modal.eyebrow": "★ Deep-dive direction",
+    "modal.why": "Why this direction fits you",
+    "modal.market": "The market study to run",
+    "modal.brief": "Your research brief (paste it into an AI with web access)",
+    "modal.brief.note": "This deep study will be run by the AI of your choice from this brief. It already includes your 6 facets, your geographic market and the instruction to read LinkedIn, Reddit, Instagram and YouTube.",
+    "modal.copyBrief": "📋 Copy the brief", "modal.copied": "✓ Copied!",
+    "modal.pdf": "⬇ Download my action plan (PDF)",
+    "modal.openAI": "Open in:",
+    "modal.roles": "Related jobs & roles",
+    "pdf.gen": "Generating PDF…",
+    "f.good.title": "What you're good at", "f.good.tag": "Facet 01", "f.good.short": "Your expertise, your natural talents.",
+    "f.good.desc": "Your natural talents, your know-how, what others come to ask you for. Often, it's what feels so obvious you forget it's rare.",
+    "f.good.sub": "What you do better than anyone",
+    "f.love.title": "What you love doing", "f.love.tag": "Facet 02", "f.love.short": "What sets you in motion, effortlessly.",
+    "f.love.desc": "What sets you in motion, makes you vibrate, makes you lose track of time. No calculation, no outside gaze — the pure energy of what you love.",
+    "f.love.sub": "What sets you in motion",
+    "f.paid.title": "What you can be paid for", "f.paid.tag": "Facet 03", "f.paid.short": "What the market values and rewards.",
+    "f.paid.desc": "Your relationship to economic value, clients, revenue models. What can materially support your life and feed your brand.",
+    "f.paid.sub": "What can make a living for you",
+    "f.need.title": "What the world needs", "f.need.tag": "Facet 04", "f.need.short": "World needs that move you.",
+    "f.need.desc": "The problems that anger you, the gaps you notice, the causes that move you. Where your action can transform something, around you or further out.",
+    "f.need.sub": "Where you want to leave a trace",
+    "f.network.title": "Your circle", "f.network.tag": "Facet 05", "f.network.short": "Your network, your unfair advantage.",
+    "f.network.desc": "Your network, your allies, your unfair advantage. Who can open doors, what your circle was built around, and how to activate it.",
+    "f.network.sub": "Your network and your unfair advantage",
+    "f.vision.title": "Your inspirations", "f.vision.tag": "Facet 06", "f.vision.short": "The life and future you dream of.",
+    "f.vision.desc": "What you want for your future. Your ideal day, your friends, your clients, where you live. The scene of the life you want to build.",
+    "f.vision.sub": "The life you dream of"
+  },
+  es: {
+    "welcome.eyebrow": "★ El método ikigai by LaFacette",
+    "welcome.title1": "Encuentra tu", "welcome.title2": "valor único", "welcome.title3": "y activa todas tus", "welcome.title4": "facetas.",
+    "welcome.subtitle": "Mi método se inspira en el ikigai japonés — la intersección entre lo que amas, lo que sabes hacer, lo que el mundo necesita y aquello por lo que te pueden pagar — pero también en tu red y en tus inspiraciones. En este cuestionario explorarás estas 6 facetas en profundidad — por escrito o por voz — y cruzarás tus respuestas con las verdaderas tendencias de mercado 2026 para transformar tus múltiples facetas en valor único.",
+    "welcome.marine": "Coach certificada ICF, Point of You e Ikigai. Diseñé este cuestionario a partir del método que uso con mis clientes para activar su marca personal.",
+    "welcome.cta": "★ Empezar mi ikigai", "welcome.resume": "Continuar donde lo dejé",
+    "welcome.time": "⏱ 30-40 minutos · 50 preguntas · Respuestas escritas o por voz",
+    "diag.center": "Valor único",
+    "dim.start": "★ Empezar las preguntas",
+    "ans.write": "Escribir", "ans.voice": "Nota de voz",
+    "voice.tap": "Toca para grabar tu voz", "voice.recording": "🔴 Grabando… toca para detener",
+    "voice.done": "Transcripción completa. Puedes editar el texto.",
+    "voice.unsupported": "Tu navegador no soporta la transcripción por voz. Usa Chrome, Edge o Safari.",
+    "voice.placeholder": "Tu respuesta de voz aparecerá aquí, transcrita automáticamente.", "voice.clear": "Borrar",
+    "nav.prev": "← Anterior", "nav.next": "Siguiente →", "nav.skip": "Saltar", "nav.finish": "★ Ver mis resultados",
+    "form.eyebrow": "★ Un último paso", "form.title1": "Recibe tus resultados", "form.title2": "en mano propia",
+    "form.intro": "Antes de revelarte tus facetas, me gustaría saber a quién me dirijo y en qué mercado quieres jugar. Tus respuestas ya están guardadas en tu dispositivo — estos datos me permiten personalizar tu estudio y enviarte tu lectura.",
+    "form.firstname": "Nombre", "form.lastname": "Apellido", "form.email": "Email",
+    "form.geo": "¿En qué mercado quieres trabajar?",
+    "form.geo.ph": "Ej: Francia, Europa, internacional, en línea, España…",
+    "form.consent": "Sí, quiero recibir « En Voz Alta », la newsletter de LaFacette: tendencias de mercado, métodos e inspiración para activar mi marca personal.",
+    "form.submit": "★ Ver mis resultados", "form.skip": "Continuar sin compartir mis datos",
+    "form.legal": "Al continuar, aceptas nuestra política de privacidad. Tus datos se quedan en LaFacette y nunca serán vendidos.",
+    "form.err.firstname": "Por favor, comparte tu nombre.", "form.err.lastname": "Por favor, comparte tu apellido.", "form.err.email": "Por favor, comparte un email válido.",
+    "results.greet": "★ Tu ikigai, revelado", "results.greet.named": "Hola {name} · Tu ikigai, revelado",
+    "results.title1": "Aquí están tus", "results.title2": "6 facetas",
+    "results.sub": "Una primera lectura de tus respuestas, cruzada con las tendencias de mercado 2026. Una brújula, no un mapa definitivo. La magia empieza cuando todas tus facetas trabajan en la misma dirección.",
+    "results.intersect": "Los cruces que construyen tu valor único",
+    "results.intersect.sub": "El ikigai es la intersección. Estas son las zonas donde tus facetas empiezan a hablar entre ellas.",
+    "results.dir.eyebrow": "★ Estudio de mercado 2026 · 5 direcciones",
+    "results.dir.title": "Elige una dirección para profundizar",
+    "results.dir.sub": "Aquí tienes 5 direcciones alineadas con tus facetas. Haz clic en la que te hable: obtendrás un estudio de mercado ultra-profundo y un plan de acción en PDF listo para activar.",
+    "results.deep1": "Vista general:", "results.deep2": "el brief completo",
+    "results.deep.sub": "El brief global que reúne tus 6 facetas. Pégalo en Claude, ChatGPT o Perplexity (con acceso web) para un análisis transversal.",
+    "results.deep.copy": "📋 Copiar el brief", "results.deep.copied": "✓ ¡Copiado!",
+    "results.export": "⬇ Exportar mis respuestas (JSON)", "results.print": "🖨 Imprimir / PDF", "results.restart": "Reiniciar",
+    "cta.eyebrow": "★ ¿Quieres ir más lejos conmigo?", "cta.title": "Activemos tu marca personal",
+    "cta.sub": "Este cuestionario es el primer paso. Si quieres transformar tu ikigai en una marca que atraiga a los clientes correctos, tomemos un café virtual.",
+    "cta.btn": "★ Reservar mi llamada de descubrimiento",
+    "footer.quote": "« La magia ocurre cuando todo lo que eres empieza a trabajar en la misma dirección. »",
+    "footer.programs": "Programas", "footer.about": "Sobre mí", "footer.book": "Reservar llamada",
+    "footer.legal": "Tus respuestas se quedan en tu navegador.",
+    "summary.empty": "Aún no has respondido a las preguntas de esta faceta.", "summary.seeAnswers": "Ver mis respuestas",
+    "intersect.zone": "Zona por explorar",
+    "modal.eyebrow": "★ Dirección en profundidad",
+    "modal.why": "Por qué esta dirección encaja contigo",
+    "modal.market": "El estudio de mercado a realizar",
+    "modal.brief": "Tu brief de investigación (pégalo en una IA con acceso web)",
+    "modal.brief.note": "Este estudio profundo lo realizará la IA que elijas a partir de este brief. Ya incluye tus 6 facetas, tu mercado geográfico y la instrucción de leer LinkedIn, Reddit, Instagram y YouTube.",
+    "modal.copyBrief": "📋 Copiar el brief", "modal.copied": "✓ ¡Copiado!",
+    "modal.pdf": "⬇ Descargar mi plan de acción (PDF)",
+    "modal.openAI": "Abrir en:",
+    "modal.roles": "Profesiones y roles relacionados",
+    "pdf.gen": "Generando PDF…",
+    "f.good.title": "Lo que sabes hacer", "f.good.tag": "Faceta 01", "f.good.short": "Tu experiencia, tus talentos naturales.",
+    "f.good.desc": "Tus talentos naturales, tu saber hacer, lo que los demás vienen a pedirte. Muchas veces, es lo que te parece tan obvio que olvidas que es raro.",
+    "f.good.sub": "Lo que haces mejor que nadie",
+    "f.love.title": "Lo que amas hacer", "f.love.tag": "Faceta 02", "f.love.short": "Lo que te pone en movimiento, sin esfuerzo.",
+    "f.love.desc": "Lo que te pone en movimiento, te hace vibrar, te hace perder la noción del tiempo. Sin cálculo, sin mirada externa — la pura energía de lo que amas.",
+    "f.love.sub": "Lo que te pone en movimiento",
+    "f.paid.title": "Por lo que te pueden pagar", "f.paid.tag": "Faceta 03", "f.paid.short": "Lo que el mercado valora y recompensa.",
+    "f.paid.desc": "Tu relación con el valor económico, los clientes, los modelos de ingresos. Lo que puede sostener materialmente tu vida y alimentar tu marca.",
+    "f.paid.sub": "Lo que puede darte de vivir",
+    "f.need.title": "Lo que el mundo necesita", "f.need.tag": "Faceta 04", "f.need.short": "Necesidades del mundo que te mueven.",
+    "f.need.desc": "Los problemas que te indignan, los vacíos que notas, las causas que te mueven. Ahí donde tu acción puede transformar algo, a tu alrededor o más lejos.",
+    "f.need.sub": "Donde quieres dejar huella",
+    "f.network.title": "Tu entorno", "f.network.tag": "Faceta 05", "f.network.short": "Tu red, tu ventaja injusta.",
+    "f.network.desc": "Tu red, tus aliados, tu ventaja injusta. Quién puede abrirte puertas, en torno a qué se construyó tu entorno, y cómo activarlo.",
+    "f.network.sub": "Tu red y tu ventaja injusta",
+    "f.vision.title": "Tus inspiraciones", "f.vision.tag": "Faceta 06", "f.vision.short": "La vida y el futuro que sueñas.",
+    "f.vision.desc": "Lo que deseas para tu futuro. Tu día ideal, tus amigos, tus clientes, dónde vives. La escena de la vida que quieres construir.",
+    "f.vision.sub": "La vida que sueñas"
+  }
+};
+
+/* =========================================================================
+   2. QUESTIONNAIRE — order: good, love, paid, need (10 each), network, vision (5 each)
+   ========================================================================= */
+const QUESTIONS = {
+  good: [
+    { fr:"Quels compliments reviennent le plus souvent dans ta vie (perso, pro, amis) ? Sois précis·e.", en:"What compliments come up most often in your life (personal, work, friends)? Be specific.", es:"¿Qué cumplidos surgen más a menudo en tu vida (personal, profesional, amigos)? Sé específico/a.",
+      hint:{ fr:"Pas \"je suis sympa\" — plutôt \"on me dit toujours que je vulgarise bien les sujets compliqués\".", en:"Not \"I'm nice\" — rather \"people always tell me I explain complex things clearly\".", es:"No \"soy simpático\" — más bien \"siempre me dicen que explico bien los temas complejos\"." }},
+    { fr:"Quelles qualités, forces ou dons les gens t'associent naturellement — même quand tu n'es pas dans la pièce ?", en:"What qualities, strengths or gifts do people naturally associate with you — even when you're not in the room?", es:"¿Qué cualidades, fortalezas o dones la gente asocia naturalmente contigo — incluso cuando no estás en la sala?" },
+    { fr:"Qu'est-ce qui est facile pour toi, mais que tu vois d'autres galérer à faire ?", en:"What's easy for you, but you see others struggling with?", es:"¿Qué te resulta fácil, pero ves que a otros les cuesta?" },
+    { fr:"Si je demandais à tes 3 meilleur·e·s ami·e·s ce que tu fais mieux que personne, que diraient-ils·elles ?", en:"If I asked your 3 closest friends what you do better than anyone, what would they say?", es:"Si le preguntara a tus 3 mejores amigos qué haces mejor que nadie, ¿qué dirían?" },
+    { fr:"Décris une réussite dont tu es particulièrement fier·e. Quelles compétences as-tu mobilisées ?", en:"Describe an achievement you're particularly proud of. What skills did you use?", es:"Describe un logro del que estés particularmente orgulloso/a. ¿Qué competencias usaste?" },
+    { fr:"Quelles tâches accomplis-tu sans effort, alors qu'elles semblent compliquées pour d'autres ?", en:"What tasks do you do effortlessly, while they seem complicated for others?", es:"¿Qué tareas haces sin esfuerzo, mientras parecen complicadas para otros?" },
+    { fr:"Quelles compétences techniques as-tu développées (langues, outils, méthodes, expertises) ?", en:"What technical skills have you developed (languages, tools, methods, expertise)?", es:"¿Qué competencias técnicas has desarrollado (idiomas, herramientas, métodos, experticias)?" },
+    { fr:"Quelles compétences \"humaines\" sont tes plus grandes forces (empathie, leadership, créativité, écoute, négociation, etc.) ?", en:"What \"soft\" skills are your greatest strengths (empathy, leadership, creativity, listening, negotiation, etc.)?", es:"¿Qué competencias \"humanas\" son tus mayores fortalezas (empatía, liderazgo, creatividad, escucha, negociación, etc.)?" },
+    { fr:"Quel rôle prends-tu naturellement dans un groupe ou une équipe ?", en:"What role do you naturally take in a group or a team?", es:"¿Qué rol tomas naturalmente en un grupo o equipo?" },
+    { fr:"Dans quel domaine es-tu vu·e comme une référence dans ton entourage ? Sur quoi viennent-ils te consulter ?", en:"In what area are you seen as a reference in your circle? What do they consult you about?", es:"¿En qué área te ven como una referencia en tu entorno? ¿Sobre qué vienen a consultarte?" }
+  ],
+  love: [
+    { fr:"Décris une activité qui te fait perdre la notion du temps. Que fais-tu exactement, et qu'est-ce qui te plaît dedans ?", en:"Describe an activity that makes you lose track of time. What exactly are you doing, and what do you love about it?", es:"Describe una actividad que te haga perder la noción del tiempo. ¿Qué haces exactamente, y qué te gusta de ella?",
+      hint:{ fr:"Pense aux moments où tu lèves les yeux et 3 heures sont passées.", en:"Think of times you looked up and 3 hours had passed.", es:"Piensa en momentos en que miraste y habían pasado 3 horas." }},
+    { fr:"Quand tu étais enfant, qu'est-ce que tu rêvais de faire ou de devenir ? Et pourquoi ?", en:"As a child, what did you dream of doing or becoming? And why?", es:"Cuando eras niño/a, ¿qué soñabas hacer o ser? ¿Y por qué?" },
+    { fr:"Sur quels sujets pourrais-tu lire, écouter ou apprendre pendant des heures sans t'ennuyer ?", en:"What topics could you read, listen to or learn about for hours without getting bored?", es:"¿Sobre qué temas podrías leer, escuchar o aprender durante horas sin aburrirte?" },
+    { fr:"Quel type de problèmes adores-tu résoudre ? Donne un exemple concret.", en:"What kind of problems do you love solving? Give a concrete example.", es:"¿Qué tipo de problemas amas resolver? Da un ejemplo concreto." },
+    { fr:"Si tu avais une semaine totalement libre — sans contrainte d'argent ni regard extérieur — comment l'occuperais-tu ?", en:"If you had a totally free week — no money pressure, no outside gaze — how would you spend it?", es:"Si tuvieras una semana totalmente libre — sin presión de dinero ni mirada externa — ¿cómo la pasarías?" },
+    { fr:"Avec quel type de personnes te sens-tu le plus vivant·e, le plus toi ?", en:"With what kind of people do you feel most alive, most yourself?", es:"¿Con qué tipo de personas te sientes más vivo/a, más tú mismo/a?" },
+    { fr:"Quels contenus consommes-tu spontanément (podcasts, livres, vidéos, comptes que tu suis) ? Qu'est-ce qu'ils ont en commun ?", en:"What content do you consume spontaneously (podcasts, books, videos, accounts you follow)? What do they have in common?", es:"¿Qué contenidos consumes espontáneamente (podcasts, libros, videos, cuentas que sigues)? ¿Qué tienen en común?" },
+    { fr:"Quelle est la dernière fois où tu t'es dit \"wow, je veux faire ça\" ? Qu'est-ce qui t'a accroché·e ?", en:"When was the last time you thought \"wow, I want to do this\"? What hooked you?", es:"¿Cuándo fue la última vez que pensaste \"wow, quiero hacer eso\"? ¿Qué te enganchó?" },
+    { fr:"Quels environnements (lieux, ambiances, contextes) te donnent de l'énergie ? Lesquels te la prennent ?", en:"What environments (places, atmospheres, contexts) give you energy? Which ones drain you?", es:"¿Qué entornos (lugares, ambientes, contextos) te dan energía? ¿Cuáles te la quitan?" },
+    { fr:"Si tu pouvais enseigner gratuitement une seule chose au monde, ce serait quoi — et à qui ?", en:"If you could teach the world one thing for free, what would it be — and to whom?", es:"Si pudieras enseñar al mundo una sola cosa gratis, ¿cuál sería — y a quién?" }
+  ],
+  paid: [
+    { fr:"Quels services ou compétences les gens t'ont déjà proposé de te payer, même indirectement ?", en:"What services or skills have people already offered to pay you for, even indirectly?", es:"¿Qué servicios o competencias te han propuesto pagar, incluso indirectamente?" },
+    { fr:"Quels secteurs, métiers ou industries t'attirent le plus en ce moment ?", en:"What sectors, jobs or industries attract you most right now?", es:"¿Qué sectores, oficios o industrias te atraen más en este momento?" },
+    { fr:"Quel modèle de revenus te correspondrait : salariat, freelance, entreprise, créateur, investisseur, autre ?", en:"What revenue model fits you: employee, freelance, business, creator, investor, other?", es:"¿Qué modelo de ingresos te corresponde: empleado, freelance, empresa, creador, inversionista, otro?" },
+    { fr:"Quel niveau de revenus annuel serait \"suffisant\" pour toi ? Et quel niveau serait idéal ?", en:"What annual income would be \"enough\" for you? And what would be ideal?", es:"¿Qué ingreso anual sería \"suficiente\" para ti? ¿Y cuál sería ideal?" },
+    { fr:"Quel type de clients adorerais-tu servir ? (entreprises, particuliers, ONG, niches précises…)", en:"What type of clients would you love to serve? (companies, individuals, NGOs, specific niches…)", es:"¿Qué tipo de clientes amarías servir? (empresas, particulares, ONG, nichos específicos…)" },
+    { fr:"Quelles compétences pourrais-tu monétiser dès demain, sans formation supplémentaire ?", en:"What skills could you monetize starting tomorrow, with no additional training?", es:"¿Qué competencias podrías monetizar desde mañana, sin formación adicional?" },
+    { fr:"Quelles compétences serais-tu prêt·e à développer pour ouvrir de nouveaux marchés ?", en:"What skills would you be ready to develop to open new markets?", es:"¿Qué competencias estarías listo/a a desarrollar para abrir nuevos mercados?" },
+    { fr:"Quels formats d'offre te plaisent : conseil 1-to-1, formation, produit, communauté, abonnement, contenu, événements ?", en:"What offer formats appeal to you: 1-to-1 consulting, training, product, community, subscription, content, events?", es:"¿Qué formatos de oferta te atraen: consultoría 1-a-1, formación, producto, comunidad, suscripción, contenido, eventos?" },
+    { fr:"Quel rapport entretiens-tu avec l'argent ? Qu'est-ce qui le bloque, qu'est-ce qui le facilite chez toi ?", en:"What's your relationship to money? What blocks it, what makes it flow for you?", es:"¿Qué relación tienes con el dinero? ¿Qué lo bloquea, qué lo facilita en ti?" },
+    { fr:"Dans quels lieux ou géographies aimerais-tu exercer : local, national, international, 100% en ligne, nomade ?", en:"In what places or geographies would you like to work: local, national, international, 100% online, nomadic?", es:"¿En qué lugares o geografías te gustaría trabajar: local, nacional, internacional, 100% en línea, nómada?" }
+  ],
+  need: [
+    { fr:"Quel problème dans le monde t'indigne profondément ?", en:"What problem in the world deeply angers you?", es:"¿Qué problema en el mundo te indigna profundamente?" },
+    { fr:"Si tu avais une baguette magique, quel changement opérerais-tu dans la société ?", en:"If you had a magic wand, what change would you make in society?", es:"Si tuvieras una varita mágica, ¿qué cambio harías en la sociedad?" },
+    { fr:"Quelle cause es-tu prêt·e à défendre sans hésiter ?", en:"What cause are you ready to defend without hesitation?", es:"¿Qué causa estás listo/a a defender sin dudarlo?" },
+    { fr:"Quel type de personnes aimerais-tu aider en priorité ? Décris-les avec précision.", en:"What kind of people would you want to help first? Describe them precisely.", es:"¿A qué tipo de personas querrías ayudar primero? Descríbelas con precisión." },
+    { fr:"Quel \"vide\" perçois-tu dans ton entourage, ton secteur, ta ville ? Qu'est-ce qui manque ?", en:"What \"gap\" do you see in your circle, your sector, your city? What's missing?", es:"¿Qué \"vacío\" percibes en tu entorno, tu sector, tu ciudad? ¿Qué falta?" },
+    { fr:"Quels comportements humains aimerais-tu transformer ? Pourquoi sont-ils problématiques selon toi ?", en:"What human behaviors would you like to transform? Why are they problematic in your view?", es:"¿Qué comportamientos humanos te gustaría transformar? ¿Por qué son problemáticos según tú?" },
+    { fr:"Quelles injustices voudrais-tu réparer ?", en:"What injustices would you want to repair?", es:"¿Qué injusticias querrías reparar?" },
+    { fr:"Quels besoins as-tu personnellement rencontrés, et auxquels tu n'as pas trouvé de réponse satisfaisante ?", en:"What needs have you personally encountered for which you didn't find a satisfying answer?", es:"¿Qué necesidades has encontrado personalmente para las que no hallaste una respuesta satisfactoria?",
+      hint:{ fr:"Souvent, là où tu as souffert d'un manque, il y a un marché à créer.", en:"Often, where you suffered a lack, there's a market to create.", es:"A menudo, donde sufriste una carencia, hay un mercado por crear." }},
+    { fr:"Si tu devais laisser une trace après toi, quelle serait-elle ?", en:"If you had to leave a trace behind you, what would it be?", es:"Si tuvieras que dejar una huella, ¿cuál sería?" },
+    { fr:"Quelle conversation manque-t-il selon toi dans le débat public ou dans ton industrie ?", en:"What conversation is missing in your view from the public debate or your industry?", es:"¿Qué conversación falta según tú en el debate público o en tu industria?" }
+  ],
+  network: [
+    { fr:"Quel est ton \"unfair advantage\" — l'avantage que tu as et que peu d'autres ont (réseau, contexte, formation, expérience, accès) ?", en:"What's your \"unfair advantage\" — the edge you have that few others do (network, background, education, experience, access)?", es:"¿Cuál es tu \"ventaja injusta\" — la ventaja que tienes y que pocos tienen (red, contexto, formación, experiencia, acceso)?",
+      hint:{ fr:"Ce qui te donnerait une longueur d'avance que la plupart des gens n'ont pas.", en:"What gives you a head start most people don't have.", es:"Lo que te da una ventaja que la mayoría no tiene." }},
+    { fr:"Connais-tu quelqu'un de bien placé (mentor, ancien collègue, ami, famille) qui pourrait t'ouvrir une porte importante ? Qui, et pour quoi ?", en:"Do you know someone well-placed (mentor, ex-colleague, friend, family) who could open an important door? Who, and for what?", es:"¿Conoces a alguien bien posicionado (mentor, ex-colega, amigo, familia) que podría abrirte una puerta importante? ¿Quién, y para qué?" },
+    { fr:"Autour de quoi (sujet, secteur, mission) ton réseau s'est-il naturellement construit jusqu'ici ?", en:"Around what (topic, sector, mission) has your network naturally been built so far?", es:"¿En torno a qué (tema, sector, misión) se ha construido naturalmente tu red hasta ahora?" },
+    { fr:"Quels experts, créateurs ou personnes inspirantes pourrais-tu approcher dès demain (DM, café, événement) ?", en:"What experts, creators or inspiring people could you reach out to tomorrow (DM, coffee, event)?", es:"¿A qué expertos, creadores o personas inspiradoras podrías acercarte mañana (DM, café, evento)?" },
+    { fr:"Quelles communautés (en ligne ou IRL) sont déjà actives autour de ton sujet, et où pourrais-tu prendre la parole ?", en:"What communities (online or IRL) are already active around your topic, and where could you take the floor?", es:"¿Qué comunidades (en línea o presenciales) ya están activas en torno a tu tema, y dónde podrías tomar la palabra?" }
+  ],
+  vision: [
+    { fr:"Décris ta journée idéale, du réveil au coucher. Sois précis·e : où es-tu, qui t'entoure, que fais-tu, qu'est-ce que tu ressens ?", en:"Describe your ideal day, from waking up to going to bed. Be precise: where are you, who's around you, what do you do, how do you feel?", es:"Describe tu día ideal, de la mañana a la noche. Sé preciso/a: dónde estás, quién te rodea, qué haces, qué sientes?",
+      hint:{ fr:"Ferme les yeux et raconte la scène comme un film, minute par minute.", en:"Close your eyes and tell the scene like a movie, minute by minute.", es:"Cierra los ojos y cuenta la escena como una película, minuto a minuto." }},
+    { fr:"Dans 5 ans, à quoi ressemble ton matin parfait ? Le lieu, la lumière, les gens, l'énergie ?", en:"In 5 years, what does your perfect morning look like? The place, the light, the people, the energy?", es:"En 5 años, ¿cómo es tu mañana perfecta? El lugar, la luz, las personas, la energía?" },
+    { fr:"Quels types de personnes voudrais-tu avoir comme ami·e·s proches et comme entourage quotidien ?", en:"What kind of people would you want as close friends and daily circle?", es:"¿Qué tipo de personas querrías como amigos cercanos y entorno diario?" },
+    { fr:"Quels clients adorerais-tu attirer ? Décris-les comme des personnages : qui sont-ils, que vivent-ils, pourquoi viennent-ils à toi ?", en:"What clients would you love to attract? Describe them as characters: who are they, what are they going through, why do they come to you?", es:"¿Qué clientes amarías atraer? Descríbelos como personajes: quiénes son, qué viven, por qué acuden a ti?" },
+    { fr:"Si tu n'avais aucune limite (argent, lieu, peur), à quoi ressemblerait ta vie dans 10 ans ? Raconte la scène.", en:"With no limits (money, place, fear), what would your life look like in 10 years? Tell the scene.", es:"Sin ningún límite (dinero, lugar, miedo), ¿cómo sería tu vida en 10 años? Cuenta la escena." }
+  ]
+};
+
+/* =========================================================================
+   3. MARKET TRENDS DATABASE 2026
+   ========================================================================= */
+const TRENDS_2026 = [
+  { id:"ai-engineering", category:{fr:"Tech / IA",en:"Tech / AI",es:"Tech / IA"}, title:{fr:"Ingénierie IA et déploiement",en:"AI engineering and deployment",es:"Ingeniería IA y despliegue"}, desc:{fr:"L'IA a créé +1,3 M de rôles selon LinkedIn. Demande explosive pour AI Engineers, Forward-Deployed Engineers, Data Annotators, MLOps.",en:"AI created +1.3M roles per LinkedIn. Explosive demand for AI Engineers, Forward-Deployed Engineers, Data Annotators, MLOps.",es:"IA creó +1,3M roles según LinkedIn. Demanda explosiva para AI Engineers, Data Annotators, MLOps."}, roles:["AI Engineer","Prompt Engineer","Data Annotator","MLOps","AI Product Manager"], keywords:["ia","ai","tech","informatique","données","data","programmer","code","machine learning","automatisation","modèle","model","intelligence artificielle","developer","développeur"] },
+  { id:"ai-literacy-business", category:{fr:"IA appliquée",en:"Applied AI",es:"IA aplicada"}, title:{fr:"Stratégie & gouvernance IA en entreprise",en:"AI strategy & governance in business",es:"Estrategia y gobernanza IA en empresa"}, desc:{fr:"+70% YoY de rôles exigeant l'AI literacy. Besoin massif de Responsible AI Leads, Data Governance, AI Transformation Consultants.",en:"+70% YoY of roles requiring AI literacy. Massive need for Responsible AI Leads, Data Governance, AI Transformation Consultants.",es:"+70% YoY de roles que requieren AI literacy. Necesidad masiva de Responsible AI Leads, AI Transformation Consultants."}, roles:["AI Transformation Consultant","Responsible AI Lead","Data Governance Officer","AI Ethicist"], keywords:["stratégie","strategy","gouvernance","governance","consulting","conseil","transformation","entreprise","business","éthique","ethics","réglementation","compliance"] },
+  { id:"green-economy", category:{fr:"Climat / Green",en:"Climate / Green",es:"Clima / Verde"}, title:{fr:"Économie verte & climat",en:"Green economy & climate",es:"Economía verde y clima"}, desc:{fr:"Croissance des green hires de +11,3%/an. Carbon accounting, ESG, climate-risk analytics, sustainable procurement.",en:"Green hires growing +11.3%/yr. Carbon accounting, ESG, climate-risk analytics, sustainable procurement.",es:"Contrataciones verdes +11,3%/año. Carbon accounting, ESG, climate-risk analytics."}, roles:["Carbon Accountant","ESG Lead","Climate Risk Analyst","Renewable Project Developer","Sustainability Educator"], keywords:["environnement","environment","climat","climate","écologie","ecology","nature","durable","sustainable","vert","green","biodiversité","énergie","energy","planète"] },
+  { id:"renewable-tech", category:{fr:"Énergie",en:"Energy",es:"Energía"}, title:{fr:"Techniciens énergies renouvelables",en:"Renewable energy technicians",es:"Técnicos energías renovables"}, desc:{fr:"Installateurs solaires et techniciens éoliens : +50% de croissance projetée sur 10 ans. Métiers très concrets et bien rémunérés.",en:"Solar installers and wind technicians: +50% projected growth over 10 years.",es:"Instaladores solares y técnicos eólicos: +50% de crecimiento proyectado en 10 años."}, roles:["Solar Installer","Wind Turbine Technician","Battery Storage Engineer","Grid Modernization Specialist"], keywords:["technique","technical","manuel","manual","terrain","field","concret","concrete","énergie","energy","construction","ingénieur","engineer"] },
+  { id:"care-mental-health", category:{fr:"Santé / Care",en:"Health / Care",es:"Salud / Cuidado"}, title:{fr:"Santé mentale & accompagnement",en:"Mental health & support",es:"Salud mental y acompañamiento"}, desc:{fr:"1 Md+ de personnes touchées par un trouble mental. Médiane mondiale : 13 pros / 100 000 hab. Pénurie massive de psychologues, thérapeutes, coachs.",en:"1B+ people affected by mental disorders. Global median: 13 pros per 100k. Massive shortage of psychologists, therapists, coaches.",es:"1 mil M+ personas afectadas. Mediana global: 13 pros por 100k. Escasez masiva de psicólogos, terapeutas, coaches."}, roles:["Therapist","Mental Health Coach","Psychologist","Wellbeing Designer","Burnout Recovery Specialist"], keywords:["santé","health","mental","psychologie","psychology","thérapie","therapy","écoute","listening","empathie","empathy","bien-être","wellbeing","coach","accompagnement","support","aider","help","soigner","care"] },
+  { id:"aging-care", category:{fr:"Care / Démographie",en:"Care / Demographics",es:"Cuidado / Demografía"}, title:{fr:"Économie du soin & vieillissement",en:"Care economy & aging",es:"Economía del cuidado y envejecimiento"}, desc:{fr:"2,1 Md de personnes 60+ d'ici 2050. Croissance énorme : nursing, social work, geriatric tech, in-home care.",en:"2.1B people 60+ by 2050. Huge growth: nursing, social work, geriatric tech, in-home care.",es:"2,1 mil M personas 60+ para 2050. Crecimiento enorme: nursing, social work, geriatric tech."}, roles:["Nurse","Geriatric Care Coordinator","Senior Tech Designer","In-home Care Entrepreneur","Social Worker"], keywords:["soin","care","âgé","elderly","senior","famille","family","infirmière","nurse","social","accompagner","support"] },
+  { id:"creator-economy", category:{fr:"Creator economy",en:"Creator economy",es:"Economía de creadores"}, title:{fr:"Économie des créateurs ($250 Md+)",en:"Creator economy ($250B+)",es:"Economía de creadores ($250 Md+)"}, desc:{fr:"48% des créateurs sont solos. 88% monétisent via paid memberships. Communautés payantes, newsletters, formations, contenu de niche.",en:"48% of creators are solo. 88% monetize via paid memberships. Paid communities, newsletters, training, niche content.",es:"48% de creadores son solos. 88% monetizan vía paid memberships. Comunidades pagas, newsletters, contenido nicho."}, roles:["Niche Content Creator","Community Builder","Online Course Designer","Paid Newsletter Author"], keywords:["créer","create","contenu","content","écrire","write","vidéo","video","podcast","réseau","social","communauté","community","instagram","tiktok","youtube","newsletter","formation","training","enseigner","teach"] },
+  { id:"personal-branding", category:{fr:"Marque personnelle",en:"Personal branding",es:"Marca personal"}, title:{fr:"Marque personnelle & thought leadership",en:"Personal brand & thought leadership",es:"Marca personal y thought leadership"}, desc:{fr:"Les CEOs et experts deviennent leurs propres médias. Coachs de marque personnelle, consultants en positionnement, brand strategists, ghostwriters LinkedIn : marché en explosion.",en:"CEOs and experts become their own media. Personal brand coaches, positioning consultants, brand strategists, LinkedIn ghostwriters: exploding market.",es:"Los CEOs y expertos se convierten en sus propios medios. Coaches de marca personal, brand strategists, ghostwriters LinkedIn: mercado en explosión."}, roles:["Personal Brand Coach","Positioning Consultant","LinkedIn Ghostwriter","Brand Strategist","Thought Leadership Consultant"], keywords:["marque","brand","personnel","personal","linkedin","communication","storytelling","positionnement","positioning","marketing","expert","leader","influence","coach","branding"] },
+  { id:"solopreneur", category:{fr:"Entrepreneuriat",en:"Entrepreneurship",es:"Emprendimiento"}, title:{fr:"Solopreneuriat (record 2026)",en:"Solopreneurship (2026 record)",es:"Solopreneuriado (récord 2026)"}, desc:{fr:"29,8 M de solopreneurs aux US (82% des small biz). 77% profitables dès l'année 1. L'IA permet de servir des micro-niches très rentables.",en:"29.8M solopreneurs in US (82% of small biz). 77% profitable in year 1. AI enables serving very profitable micro-niches.",es:"29,8M solopreneurs en EE.UU. (82% de small biz). 77% rentables en año 1."}, roles:["Independent Consultant","Niche Service Provider","Fractional Executive","Productized Service Owner"], keywords:["entrepreneur","indépendant","freelance","solo","business","entreprise","créer","create","client","service","vendre","sell","lancer","launch"] },
+  { id:"human-skills", category:{fr:"Soft skills premium",en:"Premium soft skills",es:"Soft skills premium"}, title:{fr:"Communication exécutive & médiation",en:"Executive communication & mediation",es:"Comunicación ejecutiva y mediación"}, desc:{fr:"Plus l'IA monte, plus les compétences humaines sont valorisées : leadership communication, public speaking, stakeholder management, coordination cross-functional.",en:"The more AI rises, the more human skills are valued: leadership communication, public speaking, stakeholder management.",es:"Cuanto más sube la IA, más se valoran las habilidades humanas: leadership communication, public speaking, stakeholder management."}, roles:["Executive Coach","Public Speaking Trainer","Stakeholder Engagement Lead","Conflict Mediator"], keywords:["parler","speak","communication","leadership","négocier","negotiate","écouter","listen","facilitation","médiation","mediation","coach","former","train","présenter","present"] },
+  { id:"wellness-circular", category:{fr:"Consommation responsable",en:"Responsible consumption",es:"Consumo responsable"}, title:{fr:"Marques engagées & seconde main",en:"Purpose brands & second-hand",es:"Marcas con propósito y segunda mano"}, desc:{fr:"Authenticité, upcycling, reconditionné, location, qualité-prix. La Gen Z exige des marques avec valeurs fortes et impact mesurable.",en:"Authenticity, upcycling, refurbished, rental, value-for-money. Gen Z demands brands with strong values.",es:"Autenticidad, upcycling, reacondicionado, calidad-precio. Gen Z exige marcas con valores fuertes."}, roles:["Sustainable Brand Founder","Circular Designer","Conscious Marketing Lead","Impact Storyteller"], keywords:["mode","fashion","marque","brand","design","produit","product","artisanat","craft","vintage","consommation","consumer","marketing"] },
+  { id:"education-upskilling", category:{fr:"Éducation / Upskilling",en:"Education / Upskilling",es:"Educación / Upskilling"}, title:{fr:"Formation continue & upskilling",en:"Continuous learning & upskilling",es:"Formación continua y upskilling"}, desc:{fr:"WEF : 39% des skills existants seront transformés d'ici 2030. Demande massive : trainers, instructional designers, learning experience designers, mentors.",en:"WEF: 39% of existing skills transformed by 2030. Massive demand: trainers, instructional designers, mentors.",es:"WEF: 39% de skills transformados para 2030. Demanda masiva: trainers, instructional designers, mentors."}, roles:["Learning Experience Designer","Corporate Trainer","Mentor / Coach","Curriculum Designer"], keywords:["enseigner","teach","former","train","éducation","education","apprendre","learn","transmettre","pédagogie","pedagogy","école","school","université","mentor"] },
+  { id:"food-agro", category:{fr:"Agriculture / Food",en:"Agriculture / Food",es:"Agricultura / Comida"}, title:{fr:"Agriculture régénérative & food tech",en:"Regenerative agriculture & food tech",es:"Agricultura regenerativa y food tech"}, desc:{fr:"+34 M d'emplois liés à la transition verte d'ici 2030 (WEF). Farmworkers, food entrepreneurs, regen ag consultants, alt protein.",en:"+34M jobs from green transition by 2030 (WEF). Farmworkers, food entrepreneurs, regen ag consultants.",es:"+34M empleos por transición verde para 2030 (WEF). Food entrepreneurs, regen ag consultants."}, roles:["Regen Ag Consultant","Food Entrepreneur","Alt Protein Researcher","Local Food Network Coordinator"], keywords:["agriculture","ferme","farm","cuisine","cooking","food","alimentation","nourrir","terre","land","permaculture","bio","organic"] },
+  { id:"fintech", category:{fr:"Finance / Fintech",en:"Finance / Fintech",es:"Finanzas / Fintech"}, title:{fr:"Fintech & financial literacy",en:"Fintech & financial literacy",es:"Fintech y educación financiera"}, desc:{fr:"Fintech engineers dans le top growth WEF. Et besoin grandissant de coachs en éducation financière personnelle.",en:"Fintech engineers in WEF top growth. And growing need for personal financial literacy coaches.",es:"Fintech engineers en top growth WEF. Y necesidad creciente de coaches de educación financiera."}, roles:["Fintech Engineer","Financial Coach","Wealth Educator","Crypto Compliance Analyst"], keywords:["argent","money","finance","investir","invest","épargne","savings","économie","economy","comptable","accountant","chiffres","numbers"] }
+];
+
+/* =========================================================================
+   4. STATE
+   ========================================================================= */
+const DIMS = ["good", "love", "paid", "need", "network", "vision"];
+const QCOUNT = { good:10, love:10, paid:10, need:10, network:5, vision:5 };
+const TOTAL_Q = 50;
+const DIM_ICONS = { good:"✦", love:"♥", paid:"◈", need:"❀", network:"⬡", vision:"✺" };
+const DIM_HEX = { good:"#5a6432", love:"#e8d11f", paid:"#7b5a42", need:"#8a9156", network:"#c97a52", vision:"#d4a843" };
+const DIM_SOFT = { good:"#c3c89e", love:"#f7eda3", paid:"#d9c4ad", need:"#d6dcb6", network:"#eccab4", vision:"#f0dca0" };
+
+let state = {
+  lang: "fr",
+  answers: { good:Array(10).fill(""), love:Array(10).fill(""), paid:Array(10).fill(""), need:Array(10).fill(""), network:Array(5).fill(""), vision:Array(5).fill("") },
+  user: { firstname:"", lastname:"", email:"", geo:"", consent:true, submittedAt:null },
+  currentDim: 0, currentQ: 0, mode: "text"
+};
+const STORAGE_KEY = "lafacette-ikigai-v3";
+function saveState(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+function loadState(){ try{ const s=localStorage.getItem(STORAGE_KEY); if(s){ const o=JSON.parse(s); state=Object.assign(state,o);
+  // ensure answer arrays exist with right length
+  DIMS.forEach(d=>{ if(!Array.isArray(state.answers[d])) state.answers[d]=Array(QCOUNT[d]).fill(""); while(state.answers[d].length<QCOUNT[d]) state.answers[d].push(""); });
+  if(!state.user) state.user={firstname:"",lastname:"",email:"",geo:"",consent:true,submittedAt:null};
+  return true; } }catch(e){} return false; }
+
+/* =========================================================================
+   5. I18N HELPERS
+   ========================================================================= */
+function t(key){ return (I18N[state.lang]&&I18N[state.lang][key]) || I18N.fr[key] || key; }
+function applyI18n(){
+  document.documentElement.lang = state.lang;
+  document.title = "LaFacette — " + t("welcome.title1") + " " + t("welcome.title2");
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent = t(el.getAttribute("data-i18n")); });
+  document.getElementById("voiceTranscript")?.setAttribute("data-placeholder", t("voice.placeholder"));
+  document.getElementById("answerInput")?.setAttribute("placeholder",
+    state.lang==="fr"?"Prends ton temps. Écris ce qui vient, sans filtre…":
+    state.lang==="es"?"Tómate tu tiempo. Escribe lo que venga, sin filtro…":
+    "Take your time. Write what comes, without filter…");
+  document.getElementById("userGeo")?.setAttribute("placeholder", t("form.geo.ph"));
+  renderWelcomeDiagram();
+  renderWelcomePillars();
+  renderGeoChips();
+}
+
+/* =========================================================================
+   6. DIAGRAM + PILLARS
+   ========================================================================= */
+function buildDiagramSVG(){
+  // 4-circle ikigai core + 2 satellite facets (network + vision)
+  return `<svg viewBox="0 0 520 560" class="ikigai-svg" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="200" cy="220" r="140" fill="${DIM_HEX.love}" fill-opacity="0.42" stroke="${DIM_HEX.love}" stroke-width="1.5"/>
+    <circle cx="320" cy="220" r="140" fill="${DIM_HEX.good}" fill-opacity="0.32" stroke="${DIM_HEX.good}" stroke-width="1.5"/>
+    <circle cx="200" cy="320" r="140" fill="${DIM_HEX.paid}" fill-opacity="0.30" stroke="${DIM_HEX.paid}" stroke-width="1.5"/>
+    <circle cx="320" cy="320" r="140" fill="${DIM_HEX.need}" fill-opacity="0.34" stroke="${DIM_HEX.need}" stroke-width="1.5"/>
+    <text x="95" y="120" font-family="Sansita, serif" font-size="16" fill="#2a2618" font-weight="700">${t('f.love.title')}</text>
+    <text x="425" y="120" font-family="Sansita, serif" font-size="16" fill="#2a2618" font-weight="700" text-anchor="end">${t('f.good.title')}</text>
+    <text x="95" y="450" font-family="Sansita, serif" font-size="16" fill="#2a2618" font-weight="700">${t('f.paid.title')}</text>
+    <text x="425" y="450" font-family="Sansita, serif" font-size="16" fill="#2a2618" font-weight="700" text-anchor="end">${t('f.need.title')}</text>
+    <text x="260" y="278" font-family="Sansita Swashed, serif" font-size="30" fill="#2a2618" text-anchor="middle" font-weight="700" font-style="italic">${t('diag.center')}</text>
+    <circle cx="60" cy="285" r="26" fill="${DIM_HEX.network}" fill-opacity="0.85"/>
+    <text x="60" y="293" font-size="22" text-anchor="middle" fill="#fff">⬡</text>
+    <text x="60" y="335" font-family="Saira, sans-serif" font-size="11" fill="#2a2618" font-weight="600" text-anchor="middle">${t('f.network.title')}</text>
+    <circle cx="460" cy="285" r="26" fill="${DIM_HEX.vision}" fill-opacity="0.9"/>
+    <text x="460" y="293" font-size="22" text-anchor="middle" fill="#fff">✺</text>
+    <text x="460" y="335" font-family="Saira, sans-serif" font-size="11" fill="#2a2618" font-weight="600" text-anchor="middle">${t('f.vision.title')}</text>
+  </svg>`;
+}
+function renderWelcomeDiagram(){ const el=document.getElementById("welcomeDiagram"); if(el) el.innerHTML=buildDiagramSVG(); }
+function renderWelcomePillars(){
+  const el=document.getElementById("welcomePillars"); if(!el) return;
+  el.innerHTML = DIMS.map(d=>`
+    <div class="pillar ${d}">
+      <div class="ptag">${t('f.'+d+'.tag')}</div>
+      <h4>${t('f.'+d+'.title')}</h4>
+      <p>${t('f.'+d+'.short')}</p>
+    </div>`).join("");
+}
+function renderGeoChips(){
+  const el=document.getElementById("geoChips"); if(!el) return;
+  const chips = state.lang==="fr" ? ["France","Europe","International","En ligne"]
+              : state.lang==="es" ? ["Francia","Europa","Internacional","En línea"]
+              : ["France","Europe","International","Online"];
+  el.innerHTML = chips.map(c=>`<button type="button" class="geo-chip" data-geo="${c}">${c}</button>`).join("");
+  el.querySelectorAll(".geo-chip").forEach(ch=>{
+    ch.addEventListener("click", ()=>{
+      const inp=document.getElementById("userGeo");
+      inp.value = ch.dataset.geo;
+      el.querySelectorAll(".geo-chip").forEach(x=>x.classList.remove("active"));
+      ch.classList.add("active");
+    });
+  });
+}
+
+/* =========================================================================
+   7. NAVIGATION
+   ========================================================================= */
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function updateProgress(){
+  let cur=0; for(let i=0;i<state.currentDim;i++) cur+=QCOUNT[DIMS[i]];
+  cur+=state.currentQ;
+  document.getElementById("progressFill").style.width=(cur/TOTAL_Q*100)+"%";
+  document.getElementById("progressCount").textContent=`${cur} / ${TOTAL_Q}`;
+  document.getElementById("progressDimLabel").textContent=t("f."+DIMS[state.currentDim]+".title");
+}
+function startQuestionnaire(){ state.currentDim=0; state.currentQ=0; document.getElementById("progressWrap").style.display="block"; renderDimIntro(); }
+function renderDimIntro(){
+  const dim=DIMS[state.currentDim];
+  const em=document.getElementById("dimEmblem");
+  em.textContent=DIM_ICONS[dim]; em.style.background=DIM_SOFT[dim]; em.style.color=DIM_HEX[dim];
+  document.getElementById("dimLabelPill").textContent=(state.currentDim+1)+" / 6";
+  document.getElementById("dimLabel").textContent=t("f."+dim+".tag");
+  document.getElementById("dimTitle").textContent=t("f."+dim+".title");
+  document.getElementById("dimDesc").textContent=t("f."+dim+".desc");
+  showScreen("screen-dim-intro"); updateProgress();
+}
+function renderQuestion(){
+  const dim=DIMS[state.currentDim];
+  const q=QUESTIONS[dim][state.currentQ];
+  document.getElementById("qDimDot").style.background=DIM_HEX[dim];
+  document.getElementById("qDimName").textContent=t("f."+dim+".title");
+  document.getElementById("qNumber").textContent=`${state.currentQ+1} / ${QCOUNT[dim]}`;
+  document.getElementById("qText").textContent=q[state.lang]||q.fr;
+  const hintEl=document.getElementById("qHint");
+  if(q.hint&&q.hint[state.lang]){ hintEl.textContent=q.hint[state.lang]; hintEl.style.display="block"; } else hintEl.style.display="none";
+  document.getElementById("answerInput").value=state.answers[dim][state.currentQ]||"";
+  document.getElementById("voiceTranscript").textContent=state.answers[dim][state.currentQ]||"";
+  document.getElementById("prevBtn").style.visibility=(state.currentDim===0&&state.currentQ===0)?"hidden":"visible";
+  const isLast=state.currentDim===DIMS.length-1 && state.currentQ===QCOUNT[dim]-1;
+  document.getElementById("nextBtn").textContent=isLast?t("nav.finish"):t("nav.next");
+  switchMode("text"); showScreen("screen-question"); updateProgress();
+}
+function saveCurrentAnswer(){
+  const dim=DIMS[state.currentDim];
+  const text=(state.mode==="text"?document.getElementById("answerInput").value:document.getElementById("voiceTranscript").textContent).trim();
+  state.answers[dim][state.currentQ]=text; saveState();
+}
+function nextQuestion(){
+  saveCurrentAnswer();
+  const dim=DIMS[state.currentDim];
+  if(state.currentQ < QCOUNT[dim]-1){ state.currentQ++; renderQuestion(); }
+  else if(state.currentDim < DIMS.length-1){ state.currentDim++; state.currentQ=0; renderDimIntro(); }
+  else {
+    showScreen("screen-form");
+    document.getElementById("progressWrap").style.display="none";
+    if(state.user.firstname) document.getElementById("userFirstname").value=state.user.firstname;
+    if(state.user.lastname)  document.getElementById("userLastname").value=state.user.lastname;
+    if(state.user.email)     document.getElementById("userEmail").value=state.user.email;
+    if(state.user.geo)       document.getElementById("userGeo").value=state.user.geo;
+    document.getElementById("userConsent").checked=state.user.consent!==false;
+  }
+}
+function prevQuestion(){
+  saveCurrentAnswer();
+  if(state.currentQ>0){ state.currentQ--; renderQuestion(); }
+  else if(state.currentDim>0){ state.currentDim--; state.currentQ=QCOUNT[DIMS[state.currentDim]]-1; renderQuestion(); }
+}
+
+/* =========================================================================
+   8. MODE SWITCH + VOICE
+   ========================================================================= */
+function switchMode(mode){
+  state.mode=mode;
+  document.getElementById("tabText").classList.toggle("active",mode==="text");
+  document.getElementById("tabVoice").classList.toggle("active",mode==="voice");
+  document.getElementById("textArea").style.display=mode==="text"?"block":"none";
+  document.getElementById("voiceArea").style.display=mode==="voice"?"block":"none";
+  if(mode==="voice") initVoiceForCurrent();
+}
+let recognition=null, isRecording=false, voiceBuffer="";
+function getRecognitionLang(){ return state.lang==="fr"?"fr-FR":state.lang==="es"?"es-ES":"en-US"; }
+function initVoiceForCurrent(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ document.getElementById("voiceStatus").textContent=t("voice.unsupported"); document.getElementById("micBtn").disabled=true; return; }
+  document.getElementById("micBtn").disabled=false;
+  const existing=state.answers[DIMS[state.currentDim]][state.currentQ]||"";
+  voiceBuffer=existing; document.getElementById("voiceTranscript").textContent=existing;
+  document.getElementById("clearVoiceBtn").style.display=existing?"inline-flex":"none";
+}
+function toggleRecording(){ isRecording?stopRecording():startRecording(); }
+function startRecording(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ document.getElementById("voiceStatus").textContent=t("voice.unsupported"); return; }
+  recognition=new SR(); recognition.lang=getRecognitionLang(); recognition.continuous=true; recognition.interimResults=true;
+  let interim="";
+  recognition.onresult=(e)=>{
+    interim=""; let final="";
+    for(let i=e.resultIndex;i<e.results.length;i++){ const txt=e.results[i][0].transcript; if(e.results[i].isFinal) final+=txt+" "; else interim+=txt; }
+    if(final) voiceBuffer=(voiceBuffer+" "+final).trim();
+    document.getElementById("voiceTranscript").textContent=(voiceBuffer+" "+interim).trim();
+    document.getElementById("clearVoiceBtn").style.display="inline-flex";
+  };
+  recognition.onerror=(e)=>{ document.getElementById("voiceStatus").textContent="⚠️ "+e.error; stopRecording(); };
+  recognition.onend=()=>{ if(isRecording){ try{ recognition.start(); }catch(e){} } };
+  try{ recognition.start(); isRecording=true; document.getElementById("micBtn").classList.add("recording"); document.getElementById("voiceStatus").textContent=t("voice.recording"); }
+  catch(e){ document.getElementById("voiceStatus").textContent="⚠️ "+e.message; }
+}
+function stopRecording(){
+  isRecording=false;
+  if(recognition){ try{ recognition.stop(); }catch(e){} recognition=null; }
+  document.getElementById("micBtn").classList.remove("recording");
+  document.getElementById("voiceStatus").textContent=t("voice.done");
+  const tr=document.getElementById("voiceTranscript");
+  tr.contentEditable="true"; tr.style.outline="none";
+  tr.oninput=()=>{ voiceBuffer=tr.textContent; state.answers[DIMS[state.currentDim]][state.currentQ]=voiceBuffer; saveState(); };
+  document.getElementById("answerInput").value=voiceBuffer;
+  state.answers[DIMS[state.currentDim]][state.currentQ]=voiceBuffer; saveState();
+}
+function clearVoice(){
+  voiceBuffer=""; document.getElementById("voiceTranscript").textContent="";
+  document.getElementById("clearVoiceBtn").style.display="none";
+  state.answers[DIMS[state.currentDim]][state.currentQ]=""; saveState();
+}
+
+/* =========================================================================
+   9. USER FORM
+   ========================================================================= */
+function validateEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+function submitUserForm(){
+  const f=document.getElementById("userFirstname").value.trim();
+  const l=document.getElementById("userLastname").value.trim();
+  const e=document.getElementById("userEmail").value.trim();
+  const g=document.getElementById("userGeo").value.trim();
+  const c=document.getElementById("userConsent").checked;
+  let ok=true;
+  [["userFirstname","errFirstname",f.length>0],["userLastname","errLastname",l.length>0],["userEmail","errEmail",validateEmail(e)]].forEach(([fid,eid,valid])=>{
+    document.getElementById(fid).classList.toggle("error",!valid);
+    document.getElementById(eid).classList.toggle("show",!valid);
+    if(!valid) ok=false;
+  });
+  if(!ok) return;
+  state.user={firstname:f,lastname:l,email:e,geo:g,consent:c,submittedAt:new Date().toISOString()};
+  saveState(); renderResults();
+}
+function skipUserForm(){
+  state.user.geo=document.getElementById("userGeo").value.trim();
+  state.user.submittedAt=null; saveState(); renderResults();
+}
+
+/* =========================================================================
+   10. RESULTS
+   ========================================================================= */
+const STOP_FR=new Set("a à au aux avec ça ce ces cest c'est d de des du elle elles en est et étais étant être eu eux il ils j je la le les leur lui ma mais me même mes moi mon ne ni nos notre nous on ou par pas peu plus pour qu quand que quel quelle quelles quels qui s sa sans se ses si son sont sur ta te tes toi ton tu un une vos votre vous y dun dune".split(/\s+/));
+const STOP_EN=new Set("a an and are as at be been being but by can could did do does for from get got had has have having he her him his i if in is it its just like me my no not of on or our she so such than that the their them they this those to too us very was we were what when which who will with would you your".split(/\s+/));
+const STOP_ES=new Set("a al algo ante antes como con contra cual cuando de del desde donde durante e el ella ellas ellos en entre era eran es esa esas ese eso esos esta estaba este esto estos fue fui ha han hasta hay la las le les lo los más me mi mis mucho muy nada ni no nos nuestra nuestro o os otra otro para pero poco por porque que qué quien se sea ser si sí sin sobre solo son su sus también tanto te tener tengo ti tu tus tú un una uno unos vosotros y ya yo".split(/\s+/));
+function getStop(){ return state.lang==="fr"?STOP_FR:state.lang==="es"?STOP_ES:STOP_EN; }
+function extractKeywords(texts,topN=12){
+  const stop=getStop(); const freq={};
+  texts.join(" ").toLowerCase().replace(/[.,;:!?()\[\]"'«»…—–\-]/g," ").split(/\s+/).forEach(w=>{
+    w=w.trim(); if(w.length<4)return; if(stop.has(w))return; if(/^\d+$/.test(w))return; freq[w]=(freq[w]||0)+1;
+  });
+  return Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,topN).map(([w])=>w);
+}
+let lastKws=null, lastDirections=[];
+function renderResults(){
+  const greetKey=state.user.firstname?"results.greet.named":"results.greet";
+  document.getElementById("greetLine").textContent=t(greetKey).replace("{name}",state.user.firstname||"");
+  document.getElementById("resultsDiagram").innerHTML=buildDiagramSVG();
+
+  const wrap=document.getElementById("dimensionSummaries"); wrap.innerHTML="";
+  const allKws={}; DIMS.forEach(d=>allKws[d]=[]);
+  DIMS.forEach(dim=>{
+    const answers=state.answers[dim].filter(a=>a&&a.trim());
+    const kws=extractKeywords(answers,10); allKws[dim]=kws;
+    const block=document.createElement("div"); block.className="result-block "+dim;
+    block.innerHTML=`
+      <h3>${t("f."+dim+".title")}</h3>
+      <div class="sub-title">${t("f."+dim+".sub")}</div>
+      ${answers.length===0
+        ? `<p style="color:var(--ink-mute); font-style:italic;">${t("summary.empty")}</p>`
+        : `<div class="keyword-cloud">${kws.map(k=>`<span class="kw">${escapeHtml(k)}</span>`).join("")}</div>
+           <details><summary style="cursor:pointer; color:var(--olive); font-size:13px; font-weight:600;">${t("summary.seeAnswers")}</summary>
+           <div class="summary-text" style="margin-top:10px">${answers.map((a,i)=>`<b>Q${i+1}.</b> ${escapeHtml(a)}`).join("<br><br>")}</div></details>`}
+    `;
+    wrap.appendChild(block);
+  });
+  lastKws=allKws;
+
+  // Intersections
+  const intersect=document.getElementById("intersectGrid"); intersect.innerHTML="";
+  const interData={
+    fr:[["Passion × Expertise","Ta passion en action. Mais sans marché ni mission, elle reste un hobby. Cherche le besoin réel."],
+        ["Expertise × Marché","Ton métier confortable. Bien payé, mais sans passion ni mission, il risque le vide. Réinjecte du sens."],
+        ["Mission × Marché","Utile et rémunérateur. Mais sans vraie maîtrise, tu t'épuises. Cultive l'expertise."],
+        ["Réseau × Vision","Ton réseau au service de tes rêves. Active les bonnes personnes vers la vie que tu veux construire."]],
+    en:[["Passion × Expertise","Your passion in motion. Without market or mission, it stays a hobby. Find the real need."],
+        ["Expertise × Market","Your comfortable job. Well paid, but without passion or mission, it risks emptiness. Reinject meaning."],
+        ["Mission × Market","Useful and lucrative. But without mastery, you burn out. Cultivate expertise."],
+        ["Network × Vision","Your network serving your dreams. Activate the right people toward the life you want."]],
+    es:[["Pasión × Experiencia","Tu pasión en acción. Sin mercado ni misión, queda como hobby. Busca la necesidad real."],
+        ["Experiencia × Mercado","Tu trabajo cómodo. Bien pagado, pero sin pasión ni misión, arriesga vacío. Reintroduce el sentido."],
+        ["Misión × Mercado","Útil y rentable. Pero sin dominio, te agotas. Cultiva la experiencia."],
+        ["Red × Visión","Tu red al servicio de tus sueños. Activa a las personas correctas hacia la vida que quieres."]]
+  };
+  (interData[state.lang]||interData.fr).forEach(([title,desc])=>{
+    const c=document.createElement("div"); c.className="intersect-card";
+    c.innerHTML=`<div class="icat">${title}</div><h4>${t("intersect.zone")}</h4><p>${desc}</p>`;
+    intersect.appendChild(c);
+  });
+
+  // Directions (top 5 trends, clickable)
+  const dirList=document.getElementById("directionsList"); dirList.innerHTML="";
+  const userText=DIMS.map(d=>state.answers[d].join(" ")).join(" ").toLowerCase();
+  const scored=TRENDS_2026.map(tr=>({tr,score:tr.keywords.reduce((s,kw)=>s+(userText.includes(kw)?1:0),0)})).sort((a,b)=>b.score-a.score);
+  lastDirections=scored.slice(0,5);
+  const matchLabel=state.lang==="fr"?"matchs":state.lang==="es"?"coincidencias":"matches";
+  lastDirections.forEach(({tr,score},idx)=>{
+    const card=document.createElement("div");
+    card.className="direction-card"+(score>0?" match-strong":"");
+    card.innerHTML=`
+      <div class="direction-rank">${idx+1}</div>
+      <div class="direction-body">
+        <div class="trend-meta">
+          <span class="trend-tag">${tr.category[state.lang]||tr.category.fr}</span>
+          ${score>0?`<span class="trend-tag match">★ ${score} ${matchLabel}</span>`:""}
+        </div>
+        <h4>${tr.title[state.lang]||tr.title.fr}</h4>
+        <p>${tr.desc[state.lang]||tr.desc.fr}</p>
+        <div class="roles">${tr.roles.map(r=>`<span class="role-chip">${r}</span>`).join("")}</div>
+        <div class="direction-cta">${t("results.dir.eyebrow").includes("·")? "" : ""}▸ ${state.lang==="fr"?"Approfondir cette direction":state.lang==="es"?"Profundizar esta dirección":"Dig into this direction"}</div>
+      </div>`;
+    card.addEventListener("click",()=>openDirection(tr.id));
+    dirList.appendChild(card);
+  });
+
+  document.getElementById("researchBrief").value=buildGlobalBrief(allKws);
+  showScreen("screen-results");
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* =========================================================================
+   11. BRIEFS (global + per-direction with social listening)
+   ========================================================================= */
+function profileBlock(kws){
+  const L=state.lang;
+  const labels={
+    fr:{good:"CE QUE TU SAIS FAIRE (expertise)",love:"CE QUE TU AIMES FAIRE (passion)",paid:"CE POUR QUOI TU PEUX ÊTRE PAYÉ (marché)",need:"CE DONT LE MONDE A BESOIN (mission)",network:"TON ENTOURAGE (réseau & unfair advantage)",vision:"TES INSPIRATIONS (vision de vie)"},
+    en:{good:"WHAT YOU'RE GOOD AT (expertise)",love:"WHAT YOU LOVE DOING (passion)",paid:"WHAT YOU CAN BE PAID FOR (market)",need:"WHAT THE WORLD NEEDS (mission)",network:"YOUR CIRCLE (network & unfair advantage)",vision:"YOUR INSPIRATIONS (life vision)"},
+    es:{good:"LO QUE SABES HACER (experiencia)",love:"LO QUE AMAS HACER (pasión)",paid:"POR LO QUE TE PUEDEN PAGAR (mercado)",need:"LO QUE EL MUNDO NECESITA (misión)",network:"TU ENTORNO (red y ventaja injusta)",vision:"TUS INSPIRACIONES (visión de vida)"}
+  }[L];
+  return DIMS.map((d,i)=>{
+    const kw=(kws[d]&&kws[d].length)?kws[d].join(", "):(L==="fr"?"(non renseigné)":L==="es"?"(no indicado)":"(none)");
+    return `${i+1}. ${labels[d]} — ${L==="fr"?"mots-clés":L==="es"?"palabras clave":"keywords"}: ${kw}\n${formatAnswersForBrief(d)}`;
+  }).join("\n\n");
+}
+function socialListeningBlock(){
+  const geo=state.user.geo||(state.lang==="fr"?"(non précisé — demande à la personne)":state.lang==="es"?"(no precisado — pregunta a la persona)":"(unspecified — ask the person)");
+  return {
+    fr:`MARCHÉ GÉOGRAPHIQUE CIBLE : ${geo}
+
+EXIGENCE DE RECHERCHE (très important) :
+Ne te contente PAS des rapports génériques. Fais une étude marché APPROFONDIE et ANCRÉE DANS LE RÉEL :
+• Rapports globaux : WEF Future of Jobs, LinkedIn Jobs/Skills on the Rise, BLS, Eurostat, France Travail, McKinsey, études sectorielles.
+• Réseaux sociaux & social listening : lis les articles ET les posts LinkedIn des gens du métier, lis les fils Reddit pertinents (subreddits du secteur), regarde les vidéos YouTube et lis leurs commentaires, parcours Instagram/TikTok des acteurs du domaine.
+• Lis les COMMENTAIRES (LinkedIn, Reddit, YouTube, avis clients, forums) pour capter les vraies douleurs, les objections, le vocabulaire exact des gens et les manques.
+• Cite des exemples réels : entreprises, créateurs, offres, prix pratiqués, posts viraux, débats en cours.
+Adapte tout au marché géographique ci-dessus (réglementation, salaires, acteurs locaux, langue, culture).`,
+    en:`TARGET GEOGRAPHIC MARKET: ${geo}
+
+RESEARCH REQUIREMENT (very important):
+Do NOT settle for generic reports. Run a DEEP, REALITY-GROUNDED market study:
+• Global reports: WEF Future of Jobs, LinkedIn Jobs/Skills on the Rise, BLS, Eurostat, McKinsey, sector studies.
+• Social media & social listening: read both articles AND LinkedIn posts from people in the field, read relevant Reddit threads (sector subreddits), watch YouTube videos and read their comments, browse Instagram/TikTok of players in the space.
+• Read the COMMENTS (LinkedIn, Reddit, YouTube, customer reviews, forums) to capture real pains, objections, people's exact vocabulary and gaps.
+• Cite real examples: companies, creators, offers, actual prices, viral posts, ongoing debates.
+Adapt everything to the geographic market above (regulation, salaries, local players, language, culture).`,
+    es:`MERCADO GEOGRÁFICO OBJETIVO: ${geo}
+
+EXIGENCIA DE INVESTIGACIÓN (muy importante):
+NO te conformes con informes genéricos. Haz un estudio de mercado PROFUNDO y ANCLADO EN LO REAL:
+• Informes globales: WEF Future of Jobs, LinkedIn Jobs/Skills on the Rise, BLS, Eurostat, McKinsey, estudios sectoriales.
+• Redes sociales & social listening: lee los artículos Y los posts de LinkedIn de la gente del sector, lee hilos de Reddit relevantes, mira videos de YouTube y lee sus comentarios, revisa Instagram/TikTok de los actores del campo.
+• Lee los COMENTARIOS (LinkedIn, Reddit, YouTube, reseñas, foros) para captar los dolores reales, las objeciones, el vocabulario exacto y los vacíos.
+• Cita ejemplos reales: empresas, creadores, ofertas, precios reales, posts virales, debates en curso.
+Adapta todo al mercado geográfico anterior (regulación, salarios, actores locales, idioma, cultura).`
+  }[state.lang];
+}
+function buildGlobalBrief(kws){
+  const L=state.lang; const name=state.user.firstname||"";
+  const head={
+    fr:`Tu es un analyste de marché et un stratège de marque personnelle expert. Voici le profil ${name?"de "+name:"d'une personne"} issu d'un questionnaire ikigai LaFacette à 6 facettes. Mission : conduire une étude marché EXTRÊMEMENT poussée et personnalisée, et proposer des directions professionnelles concrètes qui croisent ses 6 facettes.`,
+    en:`You are an expert market analyst and personal brand strategist. Here is ${name?name+"'s":"a person's"} profile from a 6-facet LaFacette ikigai questionnaire. Mission: run an EXTREMELY thorough, personalized market study and propose concrete professional directions crossing their 6 facets.`,
+    es:`Eres un analista de mercado y estratega de marca personal experto. Aquí está el perfil ${name?"de "+name:"de una persona"} de un cuestionario ikigai LaFacette de 6 facetas. Misión: hacer un estudio de mercado EXTREMADAMENTE profundo y personalizado, y proponer direcciones profesionales concretas que crucen sus 6 facetas.`
+  }[L];
+  const ask={
+    fr:`\n\nLIVRABLES :\nA. 5 DIRECTIONS professionnelles concrètes (métier / niche / offre) qui croisent au mieux ses 6 facettes, classées par potentiel.\nB. Pour chaque direction : taille et dynamique du marché, clients cibles & leurs douleurs réelles, concurrents, modèle économique, fourchettes de prix/salaires, et différenciation possible grâce à son unfair advantage et son réseau.\nC. Tendances 2026-2030 qui portent ou menacent chaque direction.\nD. PLAN D'ACTION 90 JOURS pour la direction la plus prometteuse (compétences, contenus, personnes à contacter, premiers tests, indicateurs).\nSois ULTRA CONCRET : entreprises réelles, chiffres, sources, exemples de posts.`,
+    en:`\n\nDELIVERABLES:\nA. 5 concrete professional DIRECTIONS (job / niche / offer) that best cross their 6 facets, ranked by potential.\nB. For each: market size & momentum, target clients & their real pains, competitors, business model, price/salary ranges, and differentiation via their unfair advantage and network.\nC. 2026-2030 trends boosting or threatening each direction.\nD. 90-DAY ACTION PLAN for the most promising direction (skills, content, people to contact, first tests, indicators).\nBe ULTRA CONCRETE: real companies, numbers, sources, example posts.`,
+    es:`\n\nENTREGABLES:\nA. 5 DIRECCIONES profesionales concretas (oficio / nicho / oferta) que mejor crucen sus 6 facetas, ordenadas por potencial.\nB. Para cada una: tamaño y dinámica del mercado, clientes objetivo y sus dolores reales, competidores, modelo de negocio, rangos de precios/salarios, y diferenciación vía su ventaja injusta y su red.\nC. Tendencias 2026-2030 que impulsan o amenazan cada dirección.\nD. PLAN DE ACCIÓN 90 DÍAS para la dirección más prometedora (competencias, contenidos, personas a contactar, primeros tests, indicadores).\nSé ULTRA CONCRETO: empresas reales, números, fuentes, ejemplos de posts.`
+  }[L];
+  return `${head}\n\n=== PROFIL ===\n${profileBlock(kws)}\n\n=== ${L==="fr"?"CONTEXTE & EXIGENCES":"CONTEXT & REQUIREMENTS"} ===\n${socialListeningBlock()}${ask}`;
+}
+function buildDirectionBrief(tr){
+  const L=state.lang; const name=state.user.firstname||"";
+  const title=tr.title[state.lang]||tr.title.fr;
+  const head={
+    fr:`Tu es un analyste de marché et stratège de marque personnelle expert. ${name?name+" a":"Une personne a"} fait le questionnaire ikigai LaFacette (6 facettes) et choisit d'approfondir CETTE direction : « ${title} ». Mission : produire une étude marché ULTRA-APPROFONDIE et un plan d'action activable, spécifiques à cette direction et au profil ci-dessous.`,
+    en:`You are an expert market analyst and personal brand strategist. ${name?name+" has":"A person has"} taken the LaFacette ikigai questionnaire (6 facets) and chose to dig into THIS direction: "${title}". Mission: produce an ULTRA-DEEP market study and an activable action plan, specific to this direction and the profile below.`,
+    es:`Eres un analista de mercado y estratega de marca personal experto. ${name?name+" ha":"Una persona ha"} hecho el cuestionario ikigai LaFacette (6 facetas) y elige profundizar ESTA dirección: "${title}". Misión: producir un estudio de mercado ULTRA-PROFUNDO y un plan de acción accionable, específicos a esta dirección y al perfil de abajo.`
+  }[L];
+  const roles=tr.roles.join(", ");
+  const ask={
+    fr:`\n\nLIVRABLES (spécifiques à « ${title} ») :\n1. PANORAMA MARCHÉ : taille, croissance, maturité, acteurs clés, métiers liés (${roles}).\n2. CLIENT IDÉAL : 2-3 personas précis, leurs douleurs réelles (issues des commentaires LinkedIn/Reddit/YouTube), ce qu'ils achètent déjà et à quel prix.\n3. CONCURRENCE & POSITIONNEMENT : qui sont les références, les angles saturés, et l'angle différenciant possible grâce à l'unfair advantage et au réseau de la personne.\n4. OFFRE & MODÈLE ÉCONOMIQUE : 2-3 offres concrètes, prix, format (1:1, formation, produit, communauté…), revenus potentiels.\n5. PLAN D'ACTION 90 JOURS : 30 / 60 / 90 jours — compétences à acquérir, contenus à publier, personnes/communautés à activer, premiers tests, indicateurs de traction.\n6. RESSOURCES : formations, outils, comptes à suivre, communautés à rejoindre.\nSois ULTRA CONCRET : entreprises réelles, chiffres, sources, exemples de posts viraux. Adapte au marché géographique indiqué.`,
+    en:`\n\nDELIVERABLES (specific to "${title}"):\n1. MARKET OVERVIEW: size, growth, maturity, key players, related jobs (${roles}).\n2. IDEAL CLIENT: 2-3 precise personas, their real pains (from LinkedIn/Reddit/YouTube comments), what they already buy and at what price.\n3. COMPETITION & POSITIONING: who the references are, saturated angles, and the differentiating angle enabled by the person's unfair advantage and network.\n4. OFFER & BUSINESS MODEL: 2-3 concrete offers, prices, format (1:1, training, product, community…), potential revenue.\n5. 90-DAY ACTION PLAN: 30 / 60 / 90 days — skills to acquire, content to publish, people/communities to activate, first tests, traction indicators.\n6. RESOURCES: trainings, tools, accounts to follow, communities to join.\nBe ULTRA CONCRETE: real companies, numbers, sources, viral post examples. Adapt to the stated geographic market.`,
+    es:`\n\nENTREGABLES (específicos a "${title}"):\n1. PANORAMA DE MERCADO: tamaño, crecimiento, madurez, actores clave, oficios relacionados (${roles}).\n2. CLIENTE IDEAL: 2-3 personas precisas, sus dolores reales (de comentarios LinkedIn/Reddit/YouTube), qué compran ya y a qué precio.\n3. COMPETENCIA & POSICIONAMIENTO: quiénes son las referencias, ángulos saturados, y el ángulo diferenciador posible gracias a la ventaja injusta y la red de la persona.\n4. OFERTA & MODELO DE NEGOCIO: 2-3 ofertas concretas, precios, formato (1:1, formación, producto, comunidad…), ingresos potenciales.\n5. PLAN DE ACCIÓN 90 DÍAS: 30 / 60 / 90 días — competencias a adquirir, contenidos a publicar, personas/comunidades a activar, primeros tests, indicadores de tracción.\n6. RECURSOS: formaciones, herramientas, cuentas a seguir, comunidades a unirse.\nSé ULTRA CONCRETO: empresas reales, números, fuentes, ejemplos de posts virales. Adapta al mercado geográfico indicado.`
+  }[L];
+  return `${head}\n\n=== ${L==="fr"?"DIRECTION CHOISIE":L==="es"?"DIRECCIÓN ELEGIDA":"CHOSEN DIRECTION"} ===\n${title}\n${tr.desc[state.lang]||tr.desc.fr}\n\n=== PROFIL ===\n${profileBlock(lastKws||{})}\n\n=== ${L==="fr"?"CONTEXTE & EXIGENCES":"CONTEXT & REQUIREMENTS"} ===\n${socialListeningBlock()}${ask}`;
+}
+function formatAnswersForBrief(dim){
+  const out=[];
+  state.answers[dim].forEach((a,i)=>{ if(a&&a.trim()){ const q=QUESTIONS[dim][i][state.lang]||QUESTIONS[dim][i].fr; out.push(`   Q${i+1} ${q}\n   → ${a.trim()}`); } });
+  return out.join("\n");
+}
+
+/* =========================================================================
+   12. DIRECTION MODAL + PDF
+   ========================================================================= */
+function openDirection(id){
+  const tr=TRENDS_2026.find(x=>x.id===id); if(!tr) return;
+  const title=tr.title[state.lang]||tr.title.fr;
+  document.getElementById("modalEyebrow").textContent=t("modal.eyebrow");
+  document.getElementById("modalTitle").textContent=title;
+  const brief=buildDirectionBrief(tr);
+  const aiBase=encodeURIComponent(brief.slice(0,1800)); // truncated for URL safety
+  const why=directionWhy(tr);
+  document.getElementById("modalBody").innerHTML=`
+    <div class="modal-section">
+      <h4><span class="num">1</span>${t("modal.why")}</h4>
+      <p>${why}</p>
+      <div class="roles" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:6px;">
+        <div style="font-size:11px; text-transform:uppercase; letter-spacing:1.2px; color:var(--ink-mute); font-weight:700; width:100%; margin-bottom:2px;">${t("modal.roles")}</div>
+        ${tr.roles.map(r=>`<span class="role-chip" style="background:var(--cream-2); padding:4px 11px; border-radius:999px; font-size:12px; color:var(--olive); font-weight:600; border:1px solid var(--sage-soft);">${r}</span>`).join("")}
+      </div>
+    </div>
+    <div class="modal-section">
+      <h4><span class="num">2</span>${t("modal.brief")}</h4>
+      <p style="font-size:13px;">${t("modal.brief.note")}</p>
+      <div class="brief-box"><textarea id="modalBrief" readonly>${escapeHtml(brief)}</textarea></div>
+      <div class="modal-actions">
+        <button class="btn btn-yellow" id="modalCopyBtn">${t("modal.copyBrief")}</button>
+        <button class="btn" id="modalPdfBtn">${t("modal.pdf")}</button>
+      </div>
+      <div class="ai-links">
+        <span style="font-size:12px; color:var(--ink-mute); align-self:center; font-weight:600;">${t("modal.openAI")}</span>
+        <a class="ai-link" href="https://claude.ai/new" target="_blank">Claude</a>
+        <a class="ai-link" href="https://chatgpt.com/" target="_blank">ChatGPT</a>
+        <a class="ai-link" href="https://www.perplexity.ai/" target="_blank">Perplexity</a>
+      </div>
+    </div>
+  `;
+  document.getElementById("modalCopyBtn").addEventListener("click",()=>{
+    const ta=document.getElementById("modalBrief"); ta.select(); document.execCommand("copy");
+    const b=document.getElementById("modalCopyBtn"); const o=b.textContent; b.textContent=t("modal.copied"); setTimeout(()=>b.textContent=o,2000);
+  });
+  document.getElementById("modalPdfBtn").addEventListener("click",()=>generatePDF(tr));
+  document.getElementById("directionModal").classList.add("active");
+}
+function closeModal(){ document.getElementById("directionModal").classList.remove("active"); }
+
+function directionWhy(tr){
+  // Build a short, profile-aware rationale
+  const matched=[];
+  const userText=DIMS.map(d=>state.answers[d].join(" ")).join(" ").toLowerCase();
+  tr.keywords.forEach(kw=>{ if(userText.includes(kw)&&matched.length<5&&!matched.includes(kw)) matched.push(kw); });
+  const kwTxt=matched.length?matched.join(", "):"";
+  const L=state.lang;
+  if(L==="fr") return kwTxt?`Cette direction ressort car plusieurs de tes réponses pointent vers : <b>${escapeHtml(kwTxt)}</b>. Elle croise ton expertise, ce que tu aimes et un marché porteur en 2026. Le brief ci-dessous va vérifier le potentiel réel et construire ton plan.`:`Cette direction fait partie des tendances marché 2026 les plus porteuses. Le brief ci-dessous va la confronter à ton profil complet pour vérifier l'alignement et construire ton plan.`;
+  if(L==="es") return kwTxt?`Esta dirección destaca porque varias de tus respuestas apuntan a: <b>${escapeHtml(kwTxt)}</b>. Cruza tu experiencia, lo que amas y un mercado en auge en 2026. El brief de abajo verificará el potencial real y construirá tu plan.`:`Esta dirección es una de las tendencias de mercado 2026 más fuertes. El brief de abajo la confrontará con tu perfil completo.`;
+  return kwTxt?`This direction stands out because several of your answers point to: <b>${escapeHtml(kwTxt)}</b>. It crosses your expertise, what you love and a market growing in 2026. The brief below will check the real potential and build your plan.`:`This direction is among the strongest 2026 market trends. The brief below will test it against your full profile.`;
+}
+
+function generatePDF(tr){
+  const L=state.lang;
+  const title=tr.title[state.lang]||tr.title.fr;
+  const name=(state.user.firstname||"")+(state.user.lastname?(" "+state.user.lastname):"");
+  const date=new Date().toLocaleDateString(L==="fr"?"fr-FR":L==="es"?"es-ES":"en-US",{year:"numeric",month:"long",day:"numeric"});
+  const kws=lastKws||{};
+  const L1={
+    fr:{plan:"Plan d'action",dir:"Direction choisie",profile:"Ton profil en 6 facettes",brief:"Le brief de recherche à lancer",how:"Comment l'utiliser",howtxt:"Copie le brief ci-dessous et colle-le dans Claude, ChatGPT ou Perplexity (avec accès web). Tu obtiendras une étude marché complète : marché, clients, concurrence, offre, et un plan 30/60/90 jours.",plan90:"Mon plan 30 / 60 / 90 jours",d30:"30 jours — Clarifier & tester",d60:"60 jours — Construire & publier",d90:"90 jours — Activer & vendre",fill:"(à compléter avec les résultats de ton étude)",roles:"Métiers & rôles liés",by:"Généré par LaFacette · Méthode ikigai de Marine Perrin",book:"Réserver un appel découverte : calendly.com/marine-nperrin/30min"},
+    en:{plan:"Action plan",dir:"Chosen direction",profile:"Your 6-facet profile",brief:"The research brief to run",how:"How to use it",howtxt:"Copy the brief below and paste it into Claude, ChatGPT or Perplexity (with web access). You'll get a full market study: market, clients, competition, offer, and a 30/60/90-day plan.",plan90:"My 30 / 60 / 90 day plan",d30:"30 days — Clarify & test",d60:"60 days — Build & publish",d90:"90 days — Activate & sell",fill:"(to complete with your study results)",roles:"Related jobs & roles",by:"Generated by LaFacette · Marine Perrin's ikigai method",book:"Book a discovery call: calendly.com/marine-nperrin/30min"},
+    es:{plan:"Plan de acción",dir:"Dirección elegida",profile:"Tu perfil en 6 facetas",brief:"El brief de investigación a lanzar",how:"Cómo usarlo",howtxt:"Copia el brief de abajo y pégalo en Claude, ChatGPT o Perplexity (con acceso web). Obtendrás un estudio de mercado completo: mercado, clientes, competencia, oferta, y un plan de 30/60/90 días.",plan90:"Mi plan 30 / 60 / 90 días",d30:"30 días — Clarificar & probar",d60:"60 días — Construir & publicar",d90:"90 días — Activar & vender",fill:"(a completar con los resultados de tu estudio)",roles:"Profesiones y roles relacionados",by:"Generado por LaFacette · Método ikigai de Marine Perrin",book:"Reservar una llamada: calendly.com/marine-nperrin/30min"}
+  }[L];
+  const facetRows=DIMS.map(d=>{
+    const kw=(kws[d]&&kws[d].length)?kws[d].slice(0,8).join(", "):"—";
+    return `<tr><td style="padding:8px 10px;border-bottom:1px solid #e6dec5;font-weight:600;color:#5a6432;width:38%;">${t("f."+d+".title")}</td><td style="padding:8px 10px;border-bottom:1px solid #e6dec5;color:#574e36;">${escapeHtml(kw)}</td></tr>`;
+  }).join("");
+  const brief=buildDirectionBrief(tr);
+  const tpl=document.getElementById("pdfTemplate");
+  tpl.innerHTML=`
+    <div style="padding:48px 44px; font-family:'Saira',sans-serif; color:#2a2618;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #e8d11f; padding-bottom:18px; margin-bottom:26px;">
+        <div>
+          <div style="font-family:'Sansita Swashed',serif; font-style:italic; font-size:22px; color:#2a2618;">La<span style="font-family:'Sansita',serif; font-weight:800; font-style:normal;">f<span style="background:#e8d11f; padding:0 3px;">a</span>cette</span></div>
+          <div style="font-size:12px; color:#8a8266; letter-spacing:1px; text-transform:uppercase; margin-top:4px;">${L1.plan} · Ikigai</div>
+        </div>
+        <div style="text-align:right; font-size:12px; color:#8a8266;">${name?escapeHtml(name)+"<br>":""}${date}</div>
+      </div>
+
+      <div style="font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#5a6432; font-weight:700;">${L1.dir}</div>
+      <h1 style="font-family:'Sansita',serif; font-size:30px; font-weight:800; margin:6px 0 8px; line-height:1.1; color:#2a2618;">${escapeHtml(title)}</h1>
+      <p style="font-size:13px; color:#574e36; line-height:1.5; margin-bottom:8px;">${escapeHtml(tr.desc[state.lang]||tr.desc.fr)}</p>
+      <div style="font-size:11px; color:#8a8266; text-transform:uppercase; letter-spacing:1px; font-weight:700; margin-top:10px;">${L1.roles}</div>
+      <div style="margin-top:6px;">${tr.roles.map(r=>`<span style="display:inline-block; background:#f3e7c2; color:#7a5a18; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600; margin:0 4px 4px 0;">${r}</span>`).join("")}</div>
+
+      <h2 style="font-family:'Sansita',serif; font-size:19px; font-weight:700; margin:26px 0 10px; color:#2a2618;">${L1.profile}</h2>
+      <table style="width:100%; border-collapse:collapse; font-size:12.5px;">${facetRows}</table>
+
+      <h2 style="font-family:'Sansita',serif; font-size:19px; font-weight:700; margin:26px 0 8px; color:#2a2618;">${L1.how}</h2>
+      <p style="font-size:12.5px; color:#574e36; line-height:1.55; background:#f7eda3; padding:12px 14px; border-radius:8px;">${L1.howtxt}</p>
+
+      <h2 style="font-family:'Sansita',serif; font-size:19px; font-weight:700; margin:24px 0 8px; color:#2a2618;">${L1.brief}</h2>
+      <pre style="white-space:pre-wrap; font-family:'Saira',sans-serif; font-size:10.5px; line-height:1.45; color:#574e36; background:#f5efdf; border:1px solid #ddd2b2; border-radius:8px; padding:14px;">${escapeHtml(brief)}</pre>
+
+      <h2 style="font-family:'Sansita',serif; font-size:19px; font-weight:700; margin:26px 0 10px; color:#2a2618;">${L1.plan90}</h2>
+      ${[["d30","#e8d11f"],["d60","#8a9156"],["d90","#7b5a42"]].map(([k,c])=>`
+        <div style="margin-bottom:12px; border-left:4px solid ${c}; padding:6px 0 6px 12px;">
+          <div style="font-weight:700; font-size:14px; color:#2a2618;">${L1[k]}</div>
+          <div style="font-size:11px; color:#8a8266; font-style:italic; margin-top:2px;">${L1.fill}</div>
+          <div style="margin-top:8px;">${[0,1,2].map(()=>`<div style="border-bottom:1px dotted #c7bda0; height:20px;"></div>`).join("")}</div>
+        </div>`).join("")}
+
+      <div style="margin-top:30px; padding-top:16px; border-top:1px solid #ddd2b2; font-size:11px; color:#8a8266; text-align:center;">
+        ${L1.by}<br>${L1.book}
+      </div>
+    </div>`;
+  const fnameStub=(state.user.firstname?state.user.firstname.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-":"")+tr.id;
+  const btn=document.getElementById("modalPdfBtn"); const old=btn?btn.textContent:""; if(btn){ btn.textContent=t("pdf.gen"); btn.disabled=true; }
+  html2pdf().set({
+    margin:0, filename:`lafacette-plan-${fnameStub}.pdf`,
+    image:{type:"jpeg",quality:0.96},
+    html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},
+    jsPDF:{unit:"px",format:[794,1123],orientation:"portrait"},
+    pagebreak:{mode:["css","legacy"]}
+  }).from(tpl.firstElementChild).save().then(()=>{ if(btn){ btn.textContent=old; btn.disabled=false; } }).catch(()=>{ if(btn){ btn.textContent=old; btn.disabled=false; } });
+}
+
+/* =========================================================================
+   13. EXPORT / RESTART
+   ========================================================================= */
+function exportJson(){
+  const data={ generated_at:new Date().toISOString(), source:"LaFacette — Ikigai (6 facettes)", user:state.user, lang:state.lang, answers:state.answers };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  const stub=state.user.firstname?(state.user.firstname.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"):"";
+  a.download=`lafacette-ikigai-${stub}${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function copyBrief(){
+  const ta=document.getElementById("researchBrief"); ta.select(); document.execCommand("copy");
+  const btn=document.getElementById("copyBriefBtn"); const o=btn.textContent; btn.textContent=t("results.deep.copied"); setTimeout(()=>btn.textContent=o,2000);
+}
+function restart(){
+  const msg=state.lang==="fr"?"Effacer toutes tes réponses et recommencer ?":state.lang==="es"?"¿Borrar todas tus respuestas y empezar de nuevo?":"Erase all your answers and restart?";
+  if(!confirm(msg)) return;
+  state.answers={ good:Array(10).fill(""), love:Array(10).fill(""), paid:Array(10).fill(""), need:Array(10).fill(""), network:Array(5).fill(""), vision:Array(5).fill("") };
+  state.currentDim=0; state.currentQ=0;
+  state.user={firstname:"",lastname:"",email:"",geo:"",consent:true,submittedAt:null};
+  saveState(); document.getElementById("progressWrap").style.display="none"; showScreen("screen-welcome");
+}
+
+/* =========================================================================
+   14. INIT
+   ========================================================================= */
+document.getElementById("langSwitch").addEventListener("click",(e)=>{
+  const btn=e.target.closest("button[data-lang]"); if(!btn) return;
+  state.lang=btn.dataset.lang;
+  document.querySelectorAll("#langSwitch button").forEach(b=>b.classList.toggle("active",b.dataset.lang===state.lang));
+  applyI18n(); saveState();
+  if(document.getElementById("screen-question").classList.contains("active")) renderQuestion();
+  if(document.getElementById("screen-dim-intro").classList.contains("active")) renderDimIntro();
+  if(document.getElementById("screen-results").classList.contains("active")) renderResults();
+});
+document.getElementById("startBtn").addEventListener("click",startQuestionnaire);
+document.getElementById("resumeBtn").addEventListener("click",()=>{ document.getElementById("progressWrap").style.display="block"; renderQuestion(); });
+document.getElementById("dimStartBtn").addEventListener("click",()=>renderQuestion());
+document.getElementById("nextBtn").addEventListener("click",nextQuestion);
+document.getElementById("prevBtn").addEventListener("click",prevQuestion);
+document.getElementById("skipBtn").addEventListener("click",nextQuestion);
+document.getElementById("tabText").addEventListener("click",()=>{
+  if(state.mode==="voice"&&isRecording) stopRecording();
+  const ta=document.getElementById("answerInput"); const tr=document.getElementById("voiceTranscript").textContent.trim();
+  if(!ta.value&&tr) ta.value=tr; switchMode("text");
+});
+document.getElementById("tabVoice").addEventListener("click",()=>{
+  const ta=document.getElementById("answerInput").value.trim();
+  if(ta){ document.getElementById("voiceTranscript").textContent=ta; voiceBuffer=ta; } switchMode("voice");
+});
+document.getElementById("answerInput").addEventListener("input",()=>{ state.answers[DIMS[state.currentDim]][state.currentQ]=document.getElementById("answerInput").value; saveState(); });
+document.getElementById("micBtn").addEventListener("click",toggleRecording);
+document.getElementById("clearVoiceBtn").addEventListener("click",clearVoice);
+document.getElementById("submitFormBtn").addEventListener("click",submitUserForm);
+document.getElementById("skipFormBtn").addEventListener("click",skipUserForm);
+document.getElementById("exportBtn").addEventListener("click",exportJson);
+document.getElementById("copyBriefBtn").addEventListener("click",copyBrief);
+document.getElementById("printBtn").addEventListener("click",()=>window.print());
+document.getElementById("restartBtn").addEventListener("click",restart);
+document.getElementById("modalClose").addEventListener("click",closeModal);
+document.getElementById("directionModal").addEventListener("click",(e)=>{ if(e.target.id==="directionModal") closeModal(); });
+document.addEventListener("keydown",(e)=>{ if(e.key==="Escape") closeModal(); });
+
+const hadSaved=loadState();
+applyI18n();
+document.querySelectorAll("#langSwitch button").forEach(b=>b.classList.toggle("active",b.dataset.lang===state.lang));
+if(hadSaved){ const any=DIMS.some(d=>state.answers[d].some(a=>a&&a.trim())); if(any) document.getElementById("resumeBtn").style.display="inline-flex"; }
+</script>
+
+</body>
+</html>
